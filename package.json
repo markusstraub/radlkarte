@@ -20,6 +20,7 @@
     "geojson": "./data/prepare_geojson.py",
     "pois": "./data/download_pois_from_osm.py data data/osm-overpass",
     "pois:klagenfurt": "yarn pois --only-region klagenfurt",
+    "pois:krems": "yarn pois --only-region krems",
     "pois:linz": "yarn pois --only-region linz",
     "pois:noe-suedost": "yarn pois --only-region noe-suedost",
     "pois:rheintal": "yarn pois --only-region rheintal",
