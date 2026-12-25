@@ -6,6 +6,7 @@
     "pois": "Update all POIs from OpenStreetMap.org. This can take a while, better use a region-specific command.",
     "pois:merge": "Merge the downloaded per-region POIs into the per-type files the map reads. Run after any pois command.",
     "pois:klagenfurt": "Update all POIs for Klagenfurt.",
+    "pois:krems": "Update all POIs for Krems.",
     "pois:linz": "Update all POIs for Linz.",
     "pois:noe-suedost": "Update all POIs for the NÖ-Südost region.",
     "pois:rheintal": "Update all POIs for the Rheintal region.",
