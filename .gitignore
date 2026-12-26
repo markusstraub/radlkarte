@@ -1,4 +1,6 @@
 /non_vcs
+# POIs of the old website
+/data/osm-overpass
 /data/pois-raw
 /data/pois
 

@@ -88,9 +88,9 @@ diff cannot. Worth one small commit, not more:
   removes the repetition and is the natural place to handle the `"tags": null` case
   above, if it is ever worth handling.
 
-### `RADLKARTE_2026_DRAFT_SPEC.md` is superseded but unmarked
+### `docs/RADLKARTE_2026_DRAFT_SPEC.md` is superseded but unmarked
 
-The root draft is superseded by
+The draft is superseded by
 `docs/superpowers/specs/2026-08-02-radlkarte-2026-design.md`, which says so in its own
 header, but the draft does not say it and nothing points from one to the other. Delete
 it, or add a one-line "superseded by" note.

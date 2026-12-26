@@ -2,7 +2,7 @@
 
 Date: 2026-08-02
 Status: approved, ready for implementation planning
-Supersedes: `RADLKARTE_2026_DRAFT_SPEC.md`
+Supersedes: `docs/RADLKARTE_2026_DRAFT_SPEC.md`
 
 ## Goal
 
