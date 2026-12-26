@@ -4,8 +4,7 @@ Known code issues in the data tooling, none blocking. Raised by the whole-branch
 of the POI pipeline work (2026-08-04) and each verified against the code before being
 written down here. Delete an entry once it is done.
 
-For errors in the *route data* rather than the code, see
-[known data errors](known-data-errors.md).
+For errors in the *route data* rather than the code, run `prepare_network.py`.
 
 ## Correctness
 
@@ -89,14 +88,6 @@ diff cannot. Worth one small commit, not more:
   removes the repetition and is the natural place to handle the `"tags": null` case
   above, if it is ever worth handling.
 
-### The MapCSS sync comment over-claims
-
-The error-visualisation header in `data/josm-radlkarte-style.mapcss` says the rules
-mirror `validate_point_properties()` in `prepare_geojson.py` and must be kept in sync.
-True of the node rules; the way rules below have no Python counterpart at all. The
-comment should be scoped to the node block, the way `README.md` already is ("It checks
-points only; the way highlights above have no command-line equivalent yet").
-
 ### `RADLKARTE_2026_DRAFT_SPEC.md` is superseded but unmarked
 
 The root draft is superseded by
@@ -118,7 +109,7 @@ Not a defect, and not measurable until the transit queries are downloaded for ev
 region. Worth one count then:
 
     python3 -c "import json,collections; \
-      n=[f['properties']['name'] for f in json.load(open('data/poi/transit.geojson'))['features']]; \
+      n=[f['properties']['name'] for f in json.load(open('data/pois/transit.geojson'))['features']]; \
       print(collections.Counter(n).most_common(5))"
 
 Duplicates in that output are the interesting case — the merge already removed the

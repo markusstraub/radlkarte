@@ -152,7 +152,7 @@ their own state and expose a narrow interface:
 - `ui/` — sidebar, layer switcher, city list, search, popups
 - `state/` — URL hash serialisation, Matomo tracking
 
-Python tooling stays Python: `prepare_geojson.py` and `download_pois_from_osm.py`
+Python tooling stays Python: `prepare_network.py` and `download_pois_from_osm.py`
 keep their current roles; `merge_pois.py` is new.
 
 ### Network data loading
@@ -216,7 +216,7 @@ The existing mechanism is unchanged: `setCustomUrl('/<region>')` +
 `setDocumentTitle` + `trackPageView`. Only the trigger changes.
 
 On a debounced `moveend` (~1–2 s of map idle), the map center is matched against
-region bounding boxes — the bbox `prepare_geojson.py` already writes into each file —
+region bounding boxes — the bbox `prepare_network.py` already writes into each file —
 falling back to the nearest region center. A virtual pageview fires only when the
 derived value differs from the last one tracked. When the map is outside all
 coverage areas or below a minimum zoom threshold, the bucket is `/overview`.
@@ -251,8 +251,8 @@ A new post-processing step, `merge_pois.py`, runs after download:
 2. **Extract** the fields popups need from the OSM tag soup — name, address, website,
    `opening_hours` — instead of parsing tags client-side. `opening_hours` is kept as
    a raw string; the `opening_hours` library still evaluates "open now" at popup time.
-3. **Emit** one region-agnostic GeoJSON per POI type into `data/poi/`, e.g.
-   `data/poi/bicycleShop.geojson`.
+3. **Emit** one region-agnostic GeoJSON per POI type into `data/pois/`, e.g.
+   `data/pois/bicycleShop.geojson`.
 
 POI data is not committed to git. Raw Overpass responses remain a local cache on the
 server.
@@ -335,30 +335,40 @@ written down today:
   (`radlkarte-klagenfurt.geojson` ids 452-458) are retagged at cutover, not before**:
   the outgoing frontend tests `leisure === 'swimming_pool'` (`radlkarte.js:1002`), so
   retagging early would make them vanish from the live site. Until then they render on
-  production and nowhere in the rewrite. `leisure` is no longer a recognised key, so
-  `prepare_geojson.py` passes those points over in silence rather than reporting them.
+  production and nowhere in the rewrite. `leisure` is no longer a known attribute, so
+  `prepare_network.py` reports those points as errors until they are retagged.
 - **`dismount` + `nocargo` together** render a single combined icon, not two
   overlapping ones. A naive one-symbol-layer-per-attribute design would draw both.
 
-Neither is a problem attribute, so `prepare_geojson.py` validates their values but
-never requires their presence — see below.
+See below for how `prepare_network.py` validates points.
 
 Derivation from the nearest line segment was considered and rejected — it is fragile
 where routes of different priority meet at junctions, and gives the mapper no way to
 override a bad guess.
 
 Required changes: `data/josm-radlkarte-style.mapcss` gains visual feedback for the
-attribute, and `prepare_geojson.py` validates it. When the attribute is absent the
+attribute, and `prepare_network.py` validates it. When the attribute is absent the
 default is 1 (medium prominency).
 
-**Validation checks values, never presence.** A recognised key with a bad value is
-reported (`warning=2`, `priority=-1`, `swimming=pool`); a point carrying none of the
-recognised keys is passed over in silence. Requiring presence was tried and measured
-first: it flagged 369 of 948 points, of which 6 were real mistakes. The rest are JOSM
-export artifacts — points with no properties at all, or with way attributes such as
-`priority`+`stress` on a node — which the map has always silently skipped. Under the
-value-only rule the same data yields exactly those 6 real mistakes, which makes the
-script's exit code meaningful enough to gate on later.
+**Point validation is strict.** These are errors:
+
+- a known attribute with a bad value (`warning=2`, `priority=-1`, `swimming=pool`)
+- any unknown attribute, i.e. anything but `dismount`, `nocargo`, `warning`, `speed100`,
+  `swimming`, `priority`, `description`, `note`, `fixme` and the generated `id`. Typical cases are typos,
+  way attributes such as `stress` on a node, and leftover OSM tags.
+- a `description` without a type, i.e. without any of the first five attributes
+- no attributes at all, apart from the generated `id`
+
+`note` and `fixme` are allowed on points and ways with any value. They are remarks for
+maintainers and must not be shown on the website.
+
+An explicit `no` on
+one of the five types is redundant but harmless, so it causes a warning instead of an
+error.
+
+An earlier version only checked the values of known attributes, to keep existing leftovers
+quiet. The strict rule was chosen deliberately on 2026-12-25: it reports about 330
+existing points, which have to be cleaned up by the area maintainers.
 
 **Consequence: this is a data migration, done by hand.** No existing problem point
 carries the attribute, so all of them fall back to priority 1 and pick up that
@@ -369,6 +379,34 @@ means the person responsible for each area has to review their problem points in
 and set `priority` where the fallback is wrong. The work is per-area and can proceed
 gradually after cutover; it does not block the rewrite, and no migration script is
 appropriate, since only the area maintainer can judge which spots deserve prominence.
+
+**Way validation also checks presence.** A way carrying any of `priority`, `stress`,
+`oneway`, `steep` or `unpaved` must have both `priority` and `stress`, each `0`, `1` or
+`2`; without them the segment does not render. The three optional flags must be `yes`
+or absent. As for points, an explicit `no` only causes a warning. Ways without any
+attributes are errors. Any attribute other than these five, `disabled:priority`, `boundary`, `note`,
+`fixme` and the generated `id` is an error, also on ways that are no routes.
+
+**`disabled:priority` hides a way on purpose**, e.g. for a temporary removal. A way with
+`disabled:priority` and no `priority` must not be rendered. It may lack `priority` and
+`stress` without causing an error, but each hidden way is logged as a warning so that it
+is not forgotten. Having both `priority` and
+`disabled:priority` on a way is contradictory and therefore an error.
+
+**`boundary=radlkarte_region` marks the border between two radlkarte regions.** It
+replaces `boundary=political` and `border_type=territorial`, and is only allowed on ways.
+Apart from `note`, `fixme` and the generated `id` it must not be combined with other
+attributes. Such ways are reference geometry for maintainers and must not be rendered on
+the website. The existing borders are not retagged yet.
+
+All errors in all given files are reported before the script exits non-zero. Files are
+still written, so that newly assigned ids in the report can be looked up. The mapcss
+style highlights the same errors in red and the warnings in yellow, where `fixme` and points
+without a `priority` also count as warnings. The attribute
+reference for mappers is `docs/mapping.md`.
+
+`data/josm-radlkarte-style-no-verification.mapcss` is a variant that does not highlight
+errors and warnings except `fixme`, for working with regular OSM data.
 
 ### Visual treatment
 
@@ -381,7 +419,7 @@ actually hurts, while keeping everything findable close up.
 ### New problem type
 
 `speed100` — Freilandstraße with a 100 km/h limit. Requires a new icon, a new
-attribute recognised by `prepare_geojson.py` and the mapcss style, a symbol layer,
+attribute recognised by `prepare_network.py` and the mapcss style, a symbol layer,
 and popup text. It behaves like the existing `dismount`/`nocargo`/`warning` types in
 every other respect.
 
@@ -453,7 +491,7 @@ replaces the current `git pull` on the server and keeps the Node toolchain off
 production, so build failures surface in CI rather than on the live site.
 
 **Server cron**, weekly: runs the per-region Overpass downloads exactly as today,
-then `merge_pois.py`, writing `data/poi/*.geojson`. Overpass queries keep the
+then `merge_pois.py`, writing `data/pois/*.geojson`. Overpass queries keep the
 server's IP reputation. Running them from GitHub Actions was rejected: runner IPs are
 shared and Overpass slot allocation from them is unpredictable.
 
@@ -532,8 +570,8 @@ AddOutputFilterByType DEFLATE application/geo+json
 </Files>
 
 # 4. cron-written POI data, outside the deploy root so rsync --delete cannot touch it
-Alias /data/poi /var/lib/radlkarte/poi
-<Directory /var/lib/radlkarte/poi>
+Alias /data/pois /var/lib/radlkarte/pois
+<Directory /var/lib/radlkarte/pois>
     Require all granted
     Header set Cache-Control "no-cache"
 </Directory>
@@ -553,7 +591,8 @@ Acceptance checks:
 **pytest** (existing suite in `data/test/`, extended): coverage for `merge_pois.py`,
 with emphasis on deduplication across overlapping bounding boxes — the failure most
 likely to go unnoticed, since duplicates render as plausible-looking extra markers.
-Also the new `priority` and `speed100` validation in `prepare_geojson.py`.
+Also the point and way attribute validation in `prepare_network.py`, including the
+warnings about redundant `no` values and the exit code.
 
 **Vitest** for pure TypeScript logic: hash parse/serialise including the legacy
 region redirect, region derivation from map center, Photon result normalisation and
@@ -595,7 +634,7 @@ cannot be forgotten because they are user-visible:
 
 1. Retag the seven Klagenfurt bathing spots from `leisure=swimming_pool` to
    `swimming=yes` (`radlkarte-klagenfurt.geojson` ids 452-458), then run
-   `npm run geojson -- <file>` on it. Doing this before cutover removes them from production;
+   `./data/prepare_network.py <file>` on it. Doing this before cutover removes them from production;
    not doing it at cutover removes them from the rewrite.
 2. Apply the Apache changes from "Caching and compression" — compression for
    `application/geo+json` is a prerequisite for eager-loading every area, not an

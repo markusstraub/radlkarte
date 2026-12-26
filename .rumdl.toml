@@ -1,0 +1,6 @@
+# Markdown formatting, see https://rumdl.dev
+[MD013]
+# wrap long lines when formatting, preferably at sentence and clause boundaries
+reflow = true
+reflow-mode = "semantic-line-breaks"
+line-length = 100

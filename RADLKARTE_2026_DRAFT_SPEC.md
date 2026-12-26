@@ -2,6 +2,8 @@
 
 ## Keep existing features
 
+### Radlkarte website
+
 See the definition of "Features" and "Route Data" in [README.md](README.md)
 
 - Route network with color representing `stress` and line width representing `priority`
@@ -15,33 +17,57 @@ See the definition of "Features" and "Route Data" in [README.md](README.md)
   - scale legend
   - location (go to current GPS location and keep following it)
   - geocode / search for address
-  - base layer switch: (1) pale vector map with low details (2) high detail map, e.g. OSM mapnik (3) OpenCycleMap
+  - base layer switch: (1) pale vector map with low details (2) high detail map,
+    e.g. OSM mapnik (3) OpenCycleMap
   - marker layer switch (problem icons & OSM POIs)
 - Sidebar with info about radlkarte, legend, contact,..
-- Permalink URL 
+- Permalink URL
   - zoom & location
   - POI layers
   - current region (for Matomo statistics)
 - OpenStreetMap Mapnik, Cyclosm, OpenCycleMap,.. as raster base layer
 
+### Backend
+
+- Synchronization of the OSM based POIs for all layers  
+
+### Build system & Runtime Environment
+
+- find out about possibilities for running radlkarte
+- decide on a build system / setup
+
 ## New / improved features
 
-- Use the most recent version of https://github.com/maplibre/maplibre-gl-js instead of Leaflet. The main goal behind this change: better performance (when drawing our radlkarte network)
-- Visually simple OpenStreetMap base layer with vector tiles (as an additional option to the old raster base layers)
-- Load all radlkarte areas seamlessly at once. Why?
+- Use the most recent version of <https://github.com/maplibre/maplibre-gl-js> instead of Leaflet.
+  The main goal behind this change: better performance (when drawing our radlkarte network)
+- Visually simple OpenStreetMap base layer with vector tiles
+  (as an additional option to the old raster base layers)
+- Load all radlkarte areas seamlessly at once.
+  Why?
   - Seamless transition for the user (instead of network parts blinking in and out)
-  - Easier maintenance of radlkarte networks (split the networks into areas where one person is responsible, no more overlapping parts)
+  - Easier maintenance of radlkarte networks
+    (split the networks into areas where one person is responsible, no more overlapping parts)
   - no need to invent names for the coverage areas
 - introduce priorities for problem icons (problems on prio2 routes should not be that prominent)
 - introduce a new problem icon for Freilandstraßen Tempo 100
-- avoid stale cached geojsons (that can't even be updated through ctrl+f5) see #48 
+- avoid stale cached geojsons (that can't even be updated through ctrl+f5) see #48
 - check if we can still have basic Mapnik for high zoom levels (full details of OSM are useful!)
 - support for hillshading / contour lines in map?
 
+## Gotchas
 
-# Gotchas
-
-- Until now we had absolutely no build system. HTML and JS were edited by hand, the full repo is updated via a `git pull` cron-job on a Debian server that servers this via a webserver. We can changes this but must keep the process free of charge - and ideally keep tooling to a minimum.
-- How to handle the POI downloading process? Currently it is per .geojson. We don't want to strain the overpass API! Right now this is also executed via cron-job directly on the server
-- A possible future feature is routing on the radlkarte network: user selects start and end point and gets a route on the radlkarte network (origin/destination are simply snapped to the network, no real routing on OpenStreetMap involved!)
-  - User should be able to adjust sensitivity to stressful segments (from completely avoiding them to fully accepting them)
+- Until now we had absolutely no build system.
+  HTML and JS were edited by hand,
+  the full repo is updated via a `git pull` cron-job on a Debian server
+  that servers this via a webserver.
+  We can changes this but must keep the process free of charge -
+  and ideally keep tooling to a minimum.
+- How to handle the POI downloading process?
+  Currently it is per .geojson.
+  We don't want to strain the overpass API!
+  Right now this is also executed via cron-job directly on the server
+- A possible future feature is routing on the radlkarte network:
+  user selects start and end point and gets a route on the radlkarte network
+  (origin/destination are simply snapped to the network, no real routing on OpenStreetMap involved!)
+  - User should be able to adjust sensitivity to stressful segments
+    (from completely avoiding them to fully accepting them)

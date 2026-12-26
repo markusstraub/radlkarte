@@ -5,9 +5,12 @@ Run these unit tests with pytest from the repository root.
 """
 
 import filecmp
+import json
+import subprocess
+import sys
 from pathlib import Path
 
-import data.prepare_network as prepare_network
+import prepare_network
 
 FIXTURE_DIR = Path(__file__).parent
 INPUT_GEOJSON = FIXTURE_DIR / "test.geojson"
@@ -45,9 +48,43 @@ def test_absent_priority_is_allowed():
     assert prepare_network.validate_point_properties(point(dismount="yes")) == []
 
 
-def test_point_with_only_foreign_tags_is_valid():
-    """A Point with no recognized keys is valid (may be JOSM export artifact)."""
-    assert prepare_network.validate_point_properties(point(description="Engstelle")) == []
+def test_unknown_point_attributes_are_reported():
+    """The typical cases are typos and line attributes that ended up on a point."""
+    feature = point(warning="yes", priority="1", stress="2", Warnung="ja")
+    assert prepare_network.validate_point_properties(feature) == [
+        "unknown attributes: Warnung, stress"
+    ]
+
+
+def test_all_documented_point_attributes_are_known():
+    feature = point(
+        id=1, dismount="yes", nocargo="yes", warning="yes", speed100="yes",
+        swimming="yes", priority="0", description="Engstelle",
+    )
+    assert prepare_network.validate_point_properties(feature) == []
+
+
+def test_note_and_fixme_are_allowed_on_points_and_ways():
+    remarks = {"note": "ask the city", "fixme": "check again after construction"}
+    assert prepare_network.validate_point_properties(point(**remarks)) == []
+    assert prepare_network.validate_point_properties(point(**remarks, warning="yes")) == []
+    assert prepare_network.validate_way_properties(way(**remarks, priority="1", stress="1")) == []
+
+
+def test_description_without_a_type_is_reported():
+    expected = ["description without a type (dismount, nocargo, warning, speed100, swimming)"]
+    assert prepare_network.validate_point_properties(point(description="Engstelle")) == expected
+    assert (
+        prepare_network.validate_point_properties(point(description="Engstelle", warning="no"))
+        == expected
+    )
+
+
+def test_description_with_an_invalid_type_value_is_reported_only_once():
+    feature = point(description="Engstelle", warning="true")
+    assert prepare_network.validate_point_properties(feature) == [
+        "warning=true (only 'yes' is allowed)"
+    ]
 
 
 def test_problem_attribute_with_wrong_value_is_reported():
@@ -100,15 +137,268 @@ def test_swimming_with_wrong_value_is_reported():
     assert "swimming=pool" in problems[0]
 
 
-def test_unrecognised_key_is_silent():
-    """A leftover leisure=swimming_pool is now just a foreign tag, so it is ignored.
+def test_features_without_attributes_are_reported():
+    """The generated id does not count as an attribute."""
+    for validate, geometry_type in (
+        (prepare_network.validate_point_properties, "Point"),
+        (prepare_network.validate_way_properties, "LineString"),
+    ):
+        for properties in (None, {}, {"id": 1}):
+            feature = {"geometry": {"type": geometry_type}, "properties": properties}
+            assert validate(feature) == ["no attributes"]
 
-    Only recognised keys are validated; a point carrying none of them is valid.
-    """
-    assert prepare_network.validate_point_properties(point(leisure="swimming_pool")) == []
+
+def way(**properties):
+    """A minimal LineString feature for validation tests."""
+    return {"geometry": {"type": "LineString"}, "properties": properties}
 
 
-def test_point_with_no_properties_is_valid():
-    """A Point with no properties at all is valid (JOSM export artifact)."""
-    feature = {"geometry": {"type": "Point"}, "properties": None}
+def test_valid_way_has_no_problems():
+    feature = way(priority="0", stress="2", oneway="yes", steep="yes", unpaved="yes")
+    assert prepare_network.validate_way_properties(feature) == []
+
+
+def test_integer_valued_way_attributes_are_accepted():
+    assert prepare_network.validate_way_properties(way(priority=1, stress=0)) == []
+
+
+def test_way_values_outside_the_vocabulary_are_all_reported():
+    feature = way(priority="x", stress="4", oneway="true", steep="1", unpaved="true")
+    problems = prepare_network.validate_way_properties(feature)
+    assert [problem.split(" ")[0] for problem in problems] == [
+        "priority=x",
+        "stress=4",
+        "oneway=true",
+        "steep=1",
+        "unpaved=true",
+    ]
+
+
+def test_way_missing_one_of_the_mandatory_pair_is_reported():
+    assert prepare_network.validate_way_properties(way(stress="1")) == ["priority is missing"]
+    assert prepare_network.validate_way_properties(way(priority="1")) == ["stress is missing"]
+
+
+def test_way_with_only_an_optional_flag_misses_both_mandatory_attributes():
+    assert prepare_network.validate_way_properties(way(oneway="yes")) == [
+        "priority is missing",
+        "stress is missing",
+    ]
+
+
+def test_unknown_way_attributes_are_reported():
+    feature = way(priority="1", stress="1", upaved="yes", description="Baustelle")
+    assert prepare_network.validate_way_properties(feature) == [
+        "unknown attributes: description, upaved"
+    ]
+    assert prepare_network.validate_way_properties(way(border_type="territorial")) == [
+        "unknown attributes: border_type"
+    ]
+
+
+def test_way_with_only_remarks_is_valid():
+    """Remarks alone do not make it a route."""
+    assert prepare_network.validate_way_properties(way(id=1, note="x", fixme="yes")) == []
+
+
+def write_network(path, *features):
+    path.write_text(
+        json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8"
+    )
+
+
+def located(feature, id):
+    """Turn a validation-only feature into one that minimize() can process."""
+    coordinates = [16.3, 48.2]
+    if feature["geometry"]["type"] == "LineString":
+        coordinates = [[16.3, 48.2], [16.4, 48.3]]
+    return {
+        "type": "Feature",
+        "properties": {**feature["properties"], "id": id},
+        "geometry": {**feature["geometry"], "coordinates": coordinates},
+    }
+
+
+def test_cli_reports_every_error_of_every_file_and_fails(tmp_path):
+    first = tmp_path / "first.geojson"
+    second = tmp_path / "second.geojson"
+    write_network(
+        first,
+        located(way(priority="1", stress="1", oneway="true"), 11),
+        located(point(warning="true"), 12),
+        located(way(priority="1", stress="1"), 13),
+        located(way(stress="1"), 14),
+    )
+    write_network(second, located(way(priority="x", stress="x"), 21))
+
+    result = subprocess.run(
+        [sys.executable, prepare_network.__file__, str(first), str(second)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 1
+    errors = [line for line in result.stderr.splitlines() if " - ERROR - " in line]
+    assert [line.split(" - ERROR - ")[1] for line in errors] == [
+        f"{first}: way id 11: oneway=true (only 'yes' is allowed)",
+        f"{first}: point id 12: warning=true (only 'yes' is allowed)",
+        f"{first}: way id 14: priority is missing",
+        f"{second}: way id 21: priority=x (allowed: 0, 1, 2); stress=x (allowed: 0, 1, 2)",
+        "4 feature(s) have invalid attributes - see errors above. "
+        "The prepared files were written nevertheless.",
+    ]
+    assert "bbox" in json.loads(first.read_text())
+    assert "bbox" in json.loads(second.read_text())
+
+
+def test_optional_way_flags_with_value_no_are_not_errors():
+    feature = way(priority="1", stress="1", oneway="no", steep="no", unpaved="no")
+    assert prepare_network.validate_way_properties(feature) == []
+
+
+def test_cli_warns_about_redundant_flags_but_succeeds(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(source, located(way(priority="1", stress="1", oneway="no", steep="no", unpaved="no"), 11))
+
+    result = subprocess.run(
+        [sys.executable, prepare_network.__file__, str(source)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0
+    warnings = [line for line in result.stderr.splitlines() if " - WARNING - " in line]
+    assert [line.split(" - WARNING - ")[1] for line in warnings] == [
+        f"{source}: way id 11: oneway=no is redundant, omit it instead",
+        f"{source}: way id 11: steep=no is redundant, omit it instead",
+        f"{source}: way id 11: unpaved=no is redundant, omit it instead",
+    ]
+
+
+def test_point_attributes_with_value_no_are_not_errors():
+    feature = point(dismount="no", nocargo="no", warning="no", speed100="no", swimming="no")
     assert prepare_network.validate_point_properties(feature) == []
+
+
+def test_point_priority_no_is_still_an_error():
+    problems = prepare_network.validate_point_properties(point(warning="yes", priority="no"))
+    assert problems == ["priority=no (allowed: 0, 1, 2)"]
+
+
+def test_cli_warns_about_redundant_point_attributes_but_succeeds(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(source, located(point(dismount="no", swimming="no", nocargo="yes", priority="1"), 12))
+
+    result = subprocess.run(
+        [sys.executable, prepare_network.__file__, str(source)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0
+    warnings = [line for line in result.stderr.splitlines() if " - WARNING - " in line]
+    assert [line.split(" - WARNING - ")[1] for line in warnings] == [
+        f"{source}: point id 12: dismount=no is redundant, omit it instead",
+        f"{source}: point id 12: swimming=no is redundant, omit it instead",
+    ]
+
+
+def test_way_hidden_with_disabled_priority_may_miss_the_mandatory_pair():
+    hidden = {"disabled:priority": "2"}
+    assert prepare_network.validate_way_properties(way(**hidden, stress="1")) == []
+    assert prepare_network.validate_way_properties(way(**hidden, oneway="yes")) == []
+
+
+def test_other_values_of_a_hidden_way_are_still_checked():
+    hidden = {"disabled:priority": "2"}
+    problems = prepare_network.validate_way_properties(way(**hidden, stress="4", oneway="true"))
+    assert problems == ["stress=4 (allowed: 0, 1, 2)", "oneway=true (only 'yes' is allowed)"]
+
+
+def test_way_with_both_priority_and_disabled_priority_is_reported():
+    feature = way(**{"disabled:priority": "2"}, priority="1", stress="1")
+    assert prepare_network.validate_way_properties(feature) == [
+        "priority and disabled:priority are both present, only one is allowed"
+    ]
+
+
+def test_cli_warns_about_hidden_ways_but_succeeds(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(source, located(way(**{"disabled:priority": "2"}, stress="1"), 11))
+
+    result = subprocess.run(
+        [sys.executable, prepare_network.__file__, str(source)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0
+    warnings = [line for line in result.stderr.splitlines() if " - WARNING - " in line]
+    assert [line.split(" - WARNING - ")[1] for line in warnings] == [
+        f"{source}: way id 11: hidden from the map by disabled:priority"
+    ]
+
+
+def cli_warnings(path):
+    """Run the script, expect success, and return the text of all logged warnings."""
+    result = subprocess.run(
+        [sys.executable, prepare_network.__file__, str(path)], capture_output=True, text=True
+    )
+    assert result.returncode == 0
+    lines = [line for line in result.stderr.splitlines() if " - WARNING - " in line]
+    return [line.split(" - WARNING - ")[1] for line in lines]
+
+
+def test_cli_warns_about_every_fixme(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(
+        source,
+        located(way(priority="1", stress="1", fixme="yes"), 11),
+        located(point(warning="yes", priority="1", fixme="still closed?"), 12),
+    )
+    assert cli_warnings(source) == [
+        f"{source}: way id 11: fixme=yes",
+        f"{source}: point id 12: fixme=still closed?",
+    ]
+
+
+def test_cli_only_counts_points_without_priority(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(
+        source,
+        located(point(warning="yes"), 11),
+        located(point(swimming="yes"), 12),
+        located(point(dismount="yes", priority="1"), 13),
+        located(point(note="not a type, so it needs no priority"), 14),
+    )
+    assert cli_warnings(source) == [f"{source}: 2 point(s) without priority"]
+
+
+def test_cli_does_not_mention_priority_if_all_points_have_one(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(source, located(point(warning="yes", priority="1"), 11))
+    assert cli_warnings(source) == []
+
+
+def test_region_boundary_is_a_valid_way():
+    feature = way(id=1, boundary="radlkarte_region", note="x", fixme="y")
+    assert prepare_network.validate_way_properties(feature) == []
+
+
+def test_boundary_with_another_value_is_reported():
+    assert prepare_network.validate_way_properties(way(boundary="political")) == [
+        "boundary=political (only 'radlkarte_region' is allowed)"
+    ]
+
+
+def test_boundary_must_not_be_combined_with_route_attributes():
+    feature = way(boundary="radlkarte_region", priority="1", oneway="yes")
+    assert prepare_network.validate_way_properties(feature) == [
+        "boundary must not be combined with priority, oneway"
+    ]
+
+
+def test_boundary_is_unknown_on_points():
+    assert prepare_network.validate_point_properties(point(boundary="radlkarte_region")) == [
+        "unknown attributes: boundary"
+    ]

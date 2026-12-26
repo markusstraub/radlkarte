@@ -7,11 +7,12 @@ and serves these purposes:
 1) reduce file size (for faster download)
 2) calculate the bbox
 3) stable feature order for minimum diffs after changes
-   (JOSM unfortunately reorders the GeoJSON)
+   (JOSM unfortunately reorders the GeoJSON).
+   for this it adds unique ids to each feature and gracefully
+   handles duplicate and invalid ids.
 4) human explorable file (one feature per line)
+5) verify the file for mapping errors
 
-For the latter point it adds unique ids to each feature and gracefully
-handles duplicate and invalid ids.
 """
 import json
 import logging
@@ -22,9 +23,46 @@ logging.basicConfig(format=logFormatter, level=logging.INFO)
 
 PROBLEM_ATTRIBUTES = ("dismount", "nocargo", "warning", "speed100")
 VALID_PRIORITIES = ("0", "1", "2")
-# non-problem point categories the map renders: key -> the only allowed value.
+VALID_STRESS = ("0", "1", "2")
+OPTIONAL_WAY_FLAGS = ("oneway", "steep", "unpaved")
+# non-problem point categories the map renders.
 # Keep in sync with data/josm-radlkarte-style.mapcss, which visualises the same rules.
-OTHER_POINT_CATEGORIES = {"swimming": "yes"}
+OTHER_POINT_CATEGORIES = ("swimming",)
+POINT_TYPES = PROBLEM_ATTRIBUTES + OTHER_POINT_CATEGORIES
+# "id" is generated, the others are remarks for maintainers
+COMMON_ATTRIBUTES = ("id", "note", "fixme")
+KNOWN_POINT_ATTRIBUTES = POINT_TYPES + ("priority", "description") + COMMON_ATTRIBUTES
+ROUTE_ATTRIBUTES = ("priority", "stress", "disabled:priority") + OPTIONAL_WAY_FLAGS
+KNOWN_WAY_ATTRIBUTES = (
+    ROUTE_ATTRIBUTES + ("boundary",) + COMMON_ATTRIBUTES
+)
+
+
+def check_value(properties, key, allowed):
+    """:returns a list with one problem description, empty if key is absent or valid"""
+    if key not in properties or str(properties[key]) in allowed:
+        return []
+    if len(allowed) == 1:
+        hint = "only '{}' is allowed".format(allowed[0])
+    else:
+        hint = "allowed: {}".format(", ".join(allowed))
+    return ["{}={} ({})".format(key, properties[key], hint)]
+
+
+def check_unknown(properties, known):
+    """:returns a list with one problem description, empty if all keys are known"""
+    unknown = sorted(set(properties) - set(known))
+    return ["unknown attributes: {}".format(", ".join(unknown))] if unknown else []
+
+
+def check_flag(properties, key):
+    """Like check_value for a flag that is either 'yes' or absent.
+
+    An explicit 'no' is tolerated, see find_common_warnings().
+    """
+    if properties.get(key) == "no":
+        return []
+    return check_value(properties, key, ("yes",))
 
 
 def validate_point_properties(feature):
@@ -33,8 +71,8 @@ def validate_point_properties(feature):
     Recognized keys are problem attributes (dismount, nocargo, warning, speed100),
     priority (optional), and other rendered categories such as swimming.
 
-    A Point with NO recognized keys is valid (it may carry foreign tags or be a
-    JOSM export artifact). A Point with recognized keys must have valid values.
+    There must be at least one attribute (besides the generated id), all attributes
+    must be known and have valid values, and a description needs a type.
 
     'priority' is optional: an absent priority means the point has not been
     reviewed yet and the frontend renders it with medium prominence. It is
@@ -44,33 +82,117 @@ def validate_point_properties(feature):
     :returns a list of human readable problem descriptions (empty if valid)
     """
     properties = feature["properties"] if feature["properties"] else {}
+    if not set(properties) - {"id"}:
+        return ["no attributes"]
     problems = []
 
-    # Check problem attributes that are present
-    for attribute in PROBLEM_ATTRIBUTES:
-        if attribute in properties:
-            if str(properties[attribute]) != "yes":
-                problems.append(
-                    "{}={} (only 'yes' is allowed)".format(attribute, properties[attribute])
-                )
+    for key in POINT_TYPES:
+        problems += check_flag(properties, key)
+    problems += check_value(properties, "priority", VALID_PRIORITIES)
 
-    # Check other point categories
-    for key, expected_value in OTHER_POINT_CATEGORIES.items():
-        if key in properties:
-            if str(properties[key]) != expected_value:
-                problems.append(
-                    "{}={} (only '{}' is allowed)".format(key, properties[key], expected_value)
-                )
+    if "description" in properties and all(
+        properties.get(key, "no") == "no" for key in POINT_TYPES
+    ):
+        problems.append("description without a type ({})".format(", ".join(POINT_TYPES)))
 
-    # Check priority if present
-    if "priority" in properties and str(properties["priority"]) not in VALID_PRIORITIES:
-        problems.append(
-            "priority={} (allowed: {})".format(
-                properties["priority"], ", ".join(VALID_PRIORITIES)
+    return problems + check_unknown(properties, KNOWN_POINT_ATTRIBUTES)
+
+
+def is_hidden_way(properties):
+    """A way is hidden on purpose by renaming its priority to disabled:priority."""
+    return "disabled:priority" in properties and "priority" not in properties
+
+
+def validate_way_properties(feature):
+    """Check a LineString feature's route attributes.
+
+    'priority' and 'stress' are both mandatory, without them the map can not draw
+    the segment. The optional flags are only ever read as 'yes'. An
+    explicit 'no' is tolerated, see find_common_warnings().
+
+    A way hidden with disabled:priority may miss the mandatory attributes.
+
+    boundary=radlkarte_region marks the border between two regions. It is no route, so
+    it must not be combined with route attributes.
+
+    A way with NONE of these keys but with remarks (note, fixme) is valid. Unknown
+    attributes and ways without any attributes are always reported.
+
+    Keep in sync with the way rules in data/josm-radlkarte-style.mapcss.
+
+    :returns a list of human readable problem descriptions (empty if valid)
+    """
+    properties = feature["properties"] if feature["properties"] else {}
+    if not set(properties) - {"id"}:
+        return ["no attributes"]
+    unknown = check_unknown(properties, KNOWN_WAY_ATTRIBUTES)
+
+    if "boundary" in properties:
+        problems = check_value(properties, "boundary", ("radlkarte_region",))
+        conflicts = [key for key in ROUTE_ATTRIBUTES if key in properties]
+        if conflicts:
+            problems.append(
+                "boundary must not be combined with {}".format(", ".join(conflicts))
             )
-        )
+        return problems + unknown
 
-    return problems
+    mandatory = {"priority": VALID_PRIORITIES, "stress": VALID_STRESS}
+    if not any(key in properties for key in (*mandatory, *OPTIONAL_WAY_FLAGS)):
+        return unknown
+
+    problems = []
+    for key, allowed in mandatory.items():
+        if key in properties:
+            problems += check_value(properties, key, allowed)
+        elif not is_hidden_way(properties):
+            problems.append("{} is missing".format(key))
+    if "priority" in properties and "disabled:priority" in properties:
+        problems.append(
+            "priority and disabled:priority are both present, only one is allowed"
+        )
+    for flag in OPTIONAL_WAY_FLAGS:
+        problems += check_flag(properties, flag)
+    return problems + unknown
+
+
+def find_common_warnings(properties, flags):
+    """:returns a list of descriptions of flags explicitly set to 'no' and fixmes"""
+    warnings = [
+        "{}=no is redundant, omit it instead".format(flag)
+        for flag in flags
+        if properties.get(flag) == "no"
+    ]
+    if "fixme" in properties:
+        warnings.append("fixme={}".format(properties["fixme"]))
+    return warnings
+
+
+def find_point_warnings(properties):
+    return find_common_warnings(properties, POINT_TYPES)
+
+
+def find_way_warnings(properties):
+    warnings = find_common_warnings(properties, OPTIONAL_WAY_FLAGS)
+    if is_hidden_way(properties):
+        warnings.append("hidden from the map by disabled:priority")
+    return warnings
+
+
+def lacks_priority(feature):
+    """Points of any type should have a priority, those without are not reviewed yet."""
+    properties = feature["properties"]
+    return (
+        feature["geometry"]["type"] == "Point"
+        and "priority" not in properties
+        and any(properties.get(key) == "yes" for key in POINT_TYPES)
+    )
+
+
+# geometry type -> (name used in messages, function finding errors, function finding warnings)
+VALIDATORS = {
+    "Point": ("point", validate_point_properties, find_point_warnings),
+    "LineString": ("way", validate_way_properties, find_way_warnings),
+}
 
 
 def enforce_int_id_in_feature_properties(feature):
@@ -162,6 +284,13 @@ def calc_bbox(features):
 
 
 def minimize(infile, outfile):
+    """Prepare infile and write it to outfile, reporting all invalid attributes.
+
+    The output is written even if there are invalid attributes, so that the
+    reported ids (which may have been newly assigned) can be found in the file.
+
+    :returns the number of features with invalid attributes
+    """
     data = None
     try:
         with open(infile, encoding=sys.getfilesystemencoding()) as json_file:
@@ -188,16 +317,30 @@ def minimize(infile, outfile):
 
     invalid_count = 0
     for feature in features:
-        if feature["geometry"]["type"] != "Point":
+        if feature["geometry"]["type"] not in VALIDATORS:
             continue
-        problems = validate_point_properties(feature)
-        if problems:
-            invalid_count += 1
+        name, validate, find_warnings = VALIDATORS[feature["geometry"]["type"]]
+        for warning in find_warnings(feature["properties"]):
             logging.warning(
-                "point id {}: {}".format(
-                    feature["properties"]["id"], "; ".join(problems)
+                "{}: {} id {}: {}".format(
+                    infile, name, feature["properties"]["id"], warning
                 )
             )
+        problems = validate(feature)
+        if problems:
+            invalid_count += 1
+            logging.error(
+                "{}: {} id {}: {}".format(
+                    infile, name, feature["properties"]["id"], "; ".join(problems)
+                )
+            )
+
+    # typically many, so they are only counted
+    without_priority = sum(lacks_priority(feature) for feature in features)
+    if without_priority > 0:
+        logging.warning(
+            "{}: {} point(s) without priority".format(infile, without_priority)
+        )
 
     id_to_feature = {feature["properties"]["id"]: feature for feature in features}
     sorted_ids = sorted(id_to_feature.keys())
@@ -228,10 +371,12 @@ if __name__ == "__main__":
             invalid_total += minimize(infile, infile)
         if invalid_total > 0:
             logging.error(
-                "{} point feature(s) have invalid attributes - see warnings above".format(
-                    invalid_total
-                )
+                "{} feature(s) have invalid attributes - see errors above. "
+                "The prepared files were written nevertheless.".format(invalid_total)
             )
             sys.exit(1)
     else:
-        print("Usage: one or more geojson files to be minimized in-place as arguments")
+        print(
+            "Usage: one or more geojson files to be prepared in-place as arguments. "
+            "They are also written if they contain invalid attributes."
+        )

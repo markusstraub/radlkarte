@@ -232,7 +232,7 @@ def _load_overpass_files(overpass_dir, data_name):
     Order matters downstream: deduplication keeps the first occurrence of an
     element, so putting the freshest region first makes the freshest copy of a
     POI win, along with its dataDate. Regions are refreshed independently (see
-    the pois:<region> scripts), so their snapshot dates routinely differ by
+    pois:download -- --only-region), so their snapshot dates routinely differ by
     weeks. Files without a parseable date sort last, and ties fall back to the
     filename so the output stays deterministic.
 

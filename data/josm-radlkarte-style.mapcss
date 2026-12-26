@@ -1,6 +1,6 @@
 /**
  * Radlkarte.at style. 
- * See https://github.com/markusstraub/radlkarte/blob/main/README.md for spec.
+ * See https://github.com/markusstraub/radlkarte/blob/main/docs/mapping.md for spec.
  */
 
 /* stress: 0=calm, 1=medium, 2=stressful */
@@ -41,10 +41,12 @@ way[steep=yes] {
     casing-opacity: 0.75;
 }
 
-way[fixme] {
-    casing-width: 7;
-    casing-color: #FF0;
-    casing-opacity: 0.5;
+/* border between two radlkarte regions, not shown on the website */
+way[boundary=radlkarte_region] {
+    width: 5;
+    color: #9933FF;
+    opacity: 1;
+    dashes: 15,10;
 }
 
 node[dismount=yes] {
@@ -83,38 +85,32 @@ node[priority=2] {
     icon-width: 12;
 }
 
-/* mark points still missing an explicit priority.
-   Drawn on its own subpart: JOSM creates one style element per subpart, so a
-   symbol on the default subpart is dropped in favour of icon-image. */
-node[dismount=yes][!priority]::priority_review,
-node[nocargo=yes][!priority]::priority_review,
-node[warning=yes][!priority]::priority_review,
-node[speed100=yes][!priority]::priority_review,
-node[swimming=yes][!priority]::priority_review {
-    symbol-shape: circle;
-    symbol-size: 28;
-    symbol-stroke-width: 3;
-    symbol-stroke-color: #FFFF00;
-    z-index: -1;
-}
-
 /* ---------------------------------------------------------------------------
- * Error visualisation. Red means "prepare_geojson.py rejects this, or the map
- * silently drops it". These mirror validate_point_properties() in
- * data/prepare_geojson.py - keep the two in sync when the vocabulary changes.
+ * Error visualisation. Red means "prepare_network.py rejects this, or the map
+ * silently drops it". These mirror validate_point_properties() and
+ * validate_way_properties() in data/prepare_network.py - keep the two in sync when
+ * the vocabulary changes.
  *
- * Each rule matches "key present AND value wrong", never "key absent": a point
- * with none of the recognised keys is valid, and a bare [!key] selector would
- * light up every unrelated object when this style is active on plain OSM data.
+ * Be careful with [!key] selectors for nodes: the nodes that make up a way have no
+ * attributes and must not be marked.
  * --------------------------------------------------------------------------- */
 
-/* a recognised point attribute carrying a value the validator rejects */
-node[dismount][dismount!=yes]::rk_error,
-node[nocargo][nocargo!=yes]::rk_error,
-node[warning][warning!=yes]::rk_error,
-node[speed100][speed100!=yes]::rk_error,
-node[swimming][swimming!=yes]::rk_error,
-node[priority][priority!=0][priority!=1][priority!=2]::rk_error {
+/* a recognised point attribute carrying a value the validator rejects. The value
+   "no" is redundant but harmless, see the warnings below. Also a description
+   without a type, and any attribute radlkarte does not know. The latter means that
+   nearly all tagged nodes of plain OSM data are marked while this style is active.
+   Also points without any attributes. Nodes that merely make up a way are fine, they
+   are neither unconnected nor do they have an id. */
+node[dismount][dismount!=yes][dismount!=no]::rk_error,
+node[nocargo][nocargo!=yes][nocargo!=no]::rk_error,
+node[warning][warning!=yes][warning!=no]::rk_error,
+node[speed100][speed100!=yes][speed100!=no]::rk_error,
+node[swimming][swimming!=yes][swimming!=no]::rk_error,
+node[priority][priority!=0][priority!=1][priority!=2]::rk_error,
+node[description][dismount!=yes][nocargo!=yes][warning!=yes][speed100!=yes][swimming!=yes]::rk_error,
+node[/^(?!(dismount|nocargo|warning|speed100|swimming|priority|description|note|fixme|id)$)/]::rk_error,
+node:unconnected[!dismount][!nocargo][!warning][!speed100][!swimming][!priority][!description][!note][!fixme]::rk_error,
+node[id][!dismount][!nocargo][!warning][!speed100][!swimming][!priority][!description][!note][!fixme]::rk_error {
     symbol-shape: circle;
     symbol-size: 34;
     symbol-stroke-width: 4;
@@ -127,30 +123,98 @@ node[priority][priority!=0][priority!=1][priority!=2]::rk_error {
 /* a way attribute carrying a value radlkarte does not accept. The mandatory pair
    must be 0|1|2. The optional flags are only ever read as "yes": radlkarte tests
    them with a strict equality, so oneway=true or unpaved=true silently loses the
-   arrows or the dashes.*/
+   arrows or the dashes.
+
+   Also an unfinished segment: priority and stress are both mandatory, so a way that
+   carries route information but is missing either one will not render. A way that only
+   has remarks (note, fixme) is fine, but a way without any attributes is not.
+
+   Also any attribute radlkarte does not know. As for points this means that nearly all
+   ways of plain OSM data are marked while this style is active.
+
+   Ways hidden on purpose with disabled:priority may be incomplete, but having both
+   priority and disabled:priority is contradictory.
+
+   Also a boundary with a wrong value or combined with route attributes.
+
+   Such ways are drawn as a plain gray line in a red area. All other styling (stress,
+   priority, steep, unpaved, fixme, warnings) is dropped so that errors stand out. */
 way[priority][priority!=0][priority!=1][priority!=2],
 way[stress][stress!=0][stress!=1][stress!=2],
-way[unpaved][unpaved!=yes],
-way[steep][steep!=yes],
-way[oneway][oneway!=yes] {
-    casing-width: 9;
+way[unpaved][unpaved!=yes][unpaved!=no],
+way[steep][steep!=yes][steep!=no],
+way[oneway][oneway!=yes][oneway!=no],
+way[priority][!stress],
+way[priority]["disabled:priority"],
+way[stress][!priority][!"disabled:priority"],
+way[oneway][!priority][!stress][!"disabled:priority"],
+way[unpaved][!priority][!stress][!"disabled:priority"],
+way[steep][!priority][!stress][!"disabled:priority"],
+way[/^(?!(priority|stress|disabled:priority|oneway|steep|unpaved|boundary|note|fixme|id)$)/],
+way[!priority][!stress][!"disabled:priority"][!oneway][!steep][!unpaved][!boundary][!note][!fixme],
+way[boundary][boundary!=radlkarte_region],
+way[boundary][priority],
+way[boundary][stress],
+way[boundary]["disabled:priority"],
+way[boundary][oneway],
+way[boundary][steep],
+way[boundary][unpaved] {
+    set rk_error;
+}
+way.rk_error {
+    width: 3;
+    color: #808080;
+    opacity: 1;
+    dashes: none;
+    casing-width: none;
+}
+/* classes are only visible within their own subpart, other subparts need prop() */
+way[prop("rk_error", "default")]::rk_error {
+    casing-width: 12;
     casing-color: #FF0000;
     casing-opacity: 0.6;
+    z-index: -2;
 }
 
-/* an unfinished segment: priority and stress are both mandatory, so a way that
-   carries route information but is missing either one will not render.
+/* ---------------------------------------------------------------------------
+ * Warning visualisation. Yellow means "valid, but have a look": a fixme, a redundant
+ * "no", a point without an explicit priority, or a way hidden on purpose with
+ * disabled:priority.
+ *
+ * Drawn on its own subpart: JOSM creates one style element per subpart, so a symbol on
+ * the default subpart is dropped in favour of icon-image.
+ * --------------------------------------------------------------------------- */
 
-   Scoped to ways that already carry one of the pair, or one of the optional route
-   flags, so this stays quiet on foreign OSM data, on the untagged ways JOSM
-   exports, and on the administrative boundary ways some region files keep as
-   reference geometry. */
-way[priority][!stress],
-way[stress][!priority],
-way[oneway][!priority][!stress],
-way[unpaved][!priority][!stress],
-way[steep][!priority][!stress] {
-    casing-width: 9;
-    casing-color: #FF0000;
+node[fixme]::rk_warning,
+node[dismount=no]::rk_warning,
+node[nocargo=no]::rk_warning,
+node[warning=no]::rk_warning,
+node[speed100=no]::rk_warning,
+node[swimming=no]::rk_warning,
+node[dismount=yes][!priority]::rk_warning,
+node[nocargo=yes][!priority]::rk_warning,
+node[warning=yes][!priority]::rk_warning,
+node[speed100=yes][!priority]::rk_warning,
+node[swimming=yes][!priority]::rk_warning {
+    symbol-shape: circle;
+    symbol-size: 28;
+    symbol-stroke-width: 3;
+    symbol-stroke-color: #FFFF00;
+    z-index: -1;
+}
+
+/* wider than the steep / unpaved casings, also on the wide main routes */
+way[fixme]::rk_warning,
+way[unpaved=no]::rk_warning,
+way[steep=no]::rk_warning,
+way[oneway=no]::rk_warning,
+way["disabled:priority"][!priority]::rk_warning {
+    casing-width: 18;
+    casing-color: #FFFF00;
     casing-opacity: 0.6;
+    z-index: -1;
+}
+/* errors take precedence over warnings */
+way[prop("rk_error", "default")]::rk_warning {
+    casing-width: none;
 }

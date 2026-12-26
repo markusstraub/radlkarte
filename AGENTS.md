@@ -14,7 +14,7 @@ anything:
 - Design spec: `docs/superpowers/specs/2026-08-02-radlkarte-2026-design.md`
 - Implementation plans: `docs/superpowers/plans/`
 - Known code issues in the tooling: `docs/follow-ups.md`
-- Known errors in the authored route data: `docs/known-data-errors.md`
+- Known errors in the authored route data: run `./data/prepare_network.py` on a copy of the file
 
 The spec is the authority on intended behaviour. Where this file and the spec
 disagree, the spec wins and this file needs updating.
@@ -23,12 +23,12 @@ disagree, the spec wins and this file needs updating.
 
     pytest                          # Python tests (data/test/), from the repository root
     npm install                     # dev tooling; npm, not yarn (see below)
-    npm run geojson -- <file>       # minify + bbox + stable ids + validate an authored GeoJSON
-    npm run pois                    # download POIs from Overpass, per region, into data/osm-overpass/
-    npm run pois:merge              # merge those downloads into data/poi/<type>.geojson
+    ./data/prepare_network.py <file>  # minify + bbox + stable ids + validate an authored GeoJSON
+    npm run pois:download           # download POIs from Overpass, per region, into data/pois-raw/
+    npm run pois:merge              # merge those downloads into data/pois/<type>.geojson
 
 npm consumes anything starting with `-` as its own option, so flag arguments must
-follow a `--`: `npm run pois -- --only-region wien`. Without it npm warns
+follow a `--`: `npm run pois:download -- --only-region wien`. Without it npm warns
 `Unknown cli config` and the script runs with no arguments. Plain paths pass through
 either way; always using `--` is the safe habit.
 
@@ -61,27 +61,29 @@ code deploys from CI, POI data refreshes from cron on the server.
 
 **Route data** lives in `data/radlkarte-<region>.geojson`, one file per area with one
 person responsible for each, and is committed to git. Contributors author it in JOSM
-using `data/josm-radlkarte-style.mapcss` for visual feedback, then run
-`npm run geojson` (`data/prepare_geojson.py`) to minify, compute the bbox and assign
+using `data/josm-radlkarte-style.mapcss` for visual feedback (or its `-no-verification`
+variant, which has no error highlighting and coexists with regular OSM editing), then run
+`./data/prepare_network.py <file>` to minify, compute the bbox and assign
 stable `id`s.
 
-`prepare_geojson.py` also validates point attributes. It **checks values, never
-presence**: a recognised key carrying a bad value is reported and the process exits
-non-zero, while a point carrying none of the recognised keys is passed over in
-silence. That distinction is deliberate — requiring presence was measured first and
-flagged 369 of 948 points, of which 6 were real mistakes and the rest were JOSM export
-artifacts. The MapCSS style mirrors the same rules as red highlights, so the two must
-be kept in sync when the vocabulary changes. README.md holds the attribute reference
+`prepare_network.py` also validates attributes, and reports every error before failing.
+The file is overwritten in place even if there are errors.
+Points must only carry known attributes with valid values, and a `description` needs a
+type (`dismount`, `nocargo`, `warning`, `speed100` or `swimming`). A way carrying any route attribute
+(`priority`, `stress`, `oneway`, `steep`, `unpaved`) must have both `priority` and
+`stress`, unless it is hidden with `disabled:priority`. Unknown way attributes and
+features without any attributes are errors too. The MapCSS style mirrors the same rules as red highlights, so the two must
+be kept in sync when the vocabulary changes. docs/mapping.md holds the attribute reference
 and the meaning of each highlight colour.
 
 **POI data** is generated in two steps and is **not** committed to git:
 
-1. `data/download_pois_from_osm.py` (`npm run pois`) queries Overpass once per region and
-   POI type into `data/osm-overpass/<region>-<type>.json`. Queries stay per-region with
+1. `data/download_pois_from_osm.py` (`npm run pois:download`) queries Overpass once per region and
+   POI type into `data/pois-raw/<region>-<type>.json`. Queries stay per-region with
    small bounding boxes because Austria-wide queries exceed Overpass timeouts, and they
    run from the server's IP, which has working reputation with the public instances.
 2. `data/merge_pois.py` (`npm run pois:merge`) merges those into one region-agnostic
-   `data/poi/<type>.geojson` per type — the POI source the frontend reads. It
+   `data/pois/<type>.geojson` per type — the POI source the frontend reads. It
    deduplicates across overlapping region bounding boxes, flattens the OSM tag soup to
    the fields popups need, and writes deterministic output so repeated cron runs do not
    churn HTTP caches.
