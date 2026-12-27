@@ -352,12 +352,9 @@ because `getProblemIcons` (`radlkarte.js:1002`) is the only place they are writt
 
   Renamed from `leisure=swimming_pool` so
   that every radlkarte attribute uses the same yes-flag format instead of borrowing an OSM tag.
-  **The seven Klagenfurt bathing spots (`radlkarte-klagenfurt.geojson` ids 452-458) are retagged at
-  cutover, not before**: the outgoing frontend tests `leisure === 'swimming_pool'`
-  (`radlkarte.js:1002`), so retagging early would make them vanish from the live site.
-  Until then they render on production and nowhere in the rewrite.
-  `leisure` is no longer a known attribute,
-  so `prepare_network.py` reports those points as errors until they are retagged.
+  The outgoing frontend and the seven Klagenfurt bathing spots
+  (`radlkarte-klagenfurt.geojson` ids 452-458) were switched together ahead of the cutover.
+  `leisure` is no longer a known attribute, `prepare_network.py` reports it as an error.
 
 - **`dismount` + `nocargo` together** render a single combined icon, not two overlapping ones.
   A naive one-symbol-layer-per-attribute design would draw both.
@@ -663,26 +660,16 @@ when every layer of the stack is replaced at once.
   until area maintainers set `priority` in JOSM.
   Intended, but it depends on other people's work and lands as a visible change for users,
   so it needs announcing rather than shipping silently.
-- **Bathing spots disappear if the retag is missed.**
-  The seven Klagenfurt points still carry `leisure=swimming_pool`;
-  the rewrite only renders `swimming=yes`.
-  The retag is deliberately deferred to cutover because doing it earlier breaks the live site,
-  which means it is a step that has to happen *during* the switch, not before or after.
-  See the cutover checklist below.
 
 ## Cutover checklist
 
 Steps that cannot be done ahead of time because they would break the live site,
 and cannot be forgotten because they are user-visible:
 
-1. Retag the seven Klagenfurt bathing spots from `leisure=swimming_pool` to `swimming=yes`
-   (`radlkarte-klagenfurt.geojson` ids 452-458), then run `./data/prepare_network.py <file>` on it.
-   Doing this before cutover removes them from production;
-   not doing it at cutover removes them from the rewrite.
-2. Apply the Apache changes from "Caching and compression" —
+1. Apply the Apache changes from "Caching and compression" —
    compression for `application/geo+json` is a prerequisite for eager-loading every area,
    not an optimisation.
-3. Announce the problem-icon prominence change to area maintainers,
+2. Announce the problem-icon prominence change to area maintainers,
    with the list of points still lacking an explicit `priority`.
 
 - **WebGL2 hard requirement.**

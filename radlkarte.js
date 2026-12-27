@@ -1005,7 +1005,7 @@ function createProblemMarkersIncludingPopup(geojsonPoint) {
  * @return a small and a large icon or undefined if no icons should be used
  */
 function getProblemIcons(properties) {
-  if (properties.leisure === 'swimming_pool') {
+  if (properties.swimming === 'yes') {
     return {
       small: rkGlobal.icons.swimmingSmall,
       large: rkGlobal.icons.swimming

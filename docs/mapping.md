@@ -145,6 +145,3 @@ Good to know:
   An error therefore does not mean that nothing was changed.
 - The existing files already contain errors.
   This is probably why the script fails on a file you have barely touched.
-- Klagenfurt: do not fix the errors about `leisure` at the bathing spots (ids 452-458) yet.
-  The current website needs `leisure=swimming_pool`,
-  they will be changed to `swimming=yes` when the new website goes live.
