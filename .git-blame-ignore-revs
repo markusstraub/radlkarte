@@ -1,0 +1,6 @@
+# Commits that only change formatting, skipped by git blame.
+# GitHub uses this file automatically. To use it locally run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format all Markdown files with rumdl
+b12bab38dc68dcb2960b25150a524dfab710d3c6
