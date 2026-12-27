@@ -13,8 +13,8 @@ If other parts of this repo disagree, this specification overrules them.
 - `priority`=`0` (highest), `1` (medium), `2` (lowest)
 - `stress`=`0` (no stress), `1` (medium), `2` (a lot of stress)
 
-See the detailed explanations in [index.html](../index.html) for when to choose
-which priority / stress category.
+See [choosing stress and priority](mapping.md#choosing-stress-and-priority) for when to choose
+which category.
 
 **Optional** (omitting the attributes means `no`; an explicit `no` is accepted but redundant):
 

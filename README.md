@@ -1,11 +1,14 @@
 # Radlkarte
 
-<https://radlkarte.at>
+[Radlkarte](https://www.radlkarte.at) is a website for desktop,
+tablet & smartphone usage with the goal to provide useful hand-crafted (route) information
+for cyclists.
 
-Website for desktop, tablet & smartphone usage with the goal to provide useful hand-crafted (route)
-information for cyclists.
+The routes form a closed network for everyday trips: safety first, speed second.
+See [What to Map](docs/mapping.md#what-to-map) for the target group and what Radlkarte is not.
 
-> [!note] A rewrite using MapLibre is currently in progress (as of late 2026)
+> [!NOTE]
+> A rewrite using MapLibre is currently in progress (as of late 2026)
 
 ![Radlkarte banner](css/radlkarte-banner.jpg)
 

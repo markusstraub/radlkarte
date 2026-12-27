@@ -42,6 +42,74 @@ the website:
 5. If errors were reported, fix them in JOSM, then save and run the script again
 6. Commit and push to `git` and create a pull request
 
+## What to Map
+
+Radlkarte is a hand-picked overview of the most important cycling routes for everyday trips.
+
+- **Target group**: safety-conscious people,
+  especially those who are new to urban cycling or cycle with kids
+- **Use cases**:
+  - before the trip: exploring and comparing route variants, ideally on a big screen
+  - during the trip: orientation on the smartphone
+- **Ranking**: safety first, speed second
+
+Radlkarte is **not**
+
+- a map of all bicycle infrastructure: a cycle path alone is no reason to add a route,
+  and good routes may use roads without any
+- a copy of the official bicycle route network
+- a navigation app: it does not calculate routes or give directions
+
+> [!IMPORTANT]
+> Start from a clean slate, not from an officially signed route network.
+> Add routes because you know from experience and local knowledge that they are the best
+> and safest way to cycle.
+> The result will often overlap with official networks, but they are not the reason to add a route.
+
+## Choosing Stress and Priority
+
+### Stress
+
+`stress` rates how safe and comfortable a segment feels.
+Some subjectivity is unavoidable, but ratings should be as objective and comparable as possible.
+
+> [!TIP]
+> Always ask yourself the same question:
+> how relaxed would an average parent be cycling here with kids?
+
+| Value | Color | Choose it for | Examples |
+| --- | --- | --- | --- |
+| `0` calm (*gemütlich*) | dark blue | paths separated from motor traffic, or roads with very few and slow motor vehicles | cycle paths, pedestrian zones (even if many pedestrians may slow you down) |
+| `1` medium (*durchschnittlich*) | light blue | mixed traffic with a moderate amount of slow motor vehicles, or separated paths that still have many danger spots with motor vehicles | 30 kph zones where the limit is mostly respected, cycle paths with many driveways and crossings |
+| `2` stressful (*stressig*) | orange | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/oesterreich/abstand-zur-tuerzone-macht-sicher) | busy rat runs in 30 kph zones, cycle lanes right next to parked cars, country roads |
+
+### Priority
+
+`priority` rates how relevant a segment is for the network.
+It keeps the map readable, especially for long routes across a whole city: the lower the priority,
+the thinner the line, and the further you have to zoom in to see it.
+
+> [!TIP]
+> Radlkarte aims to provide a **closed** network of bicycle routes,
+> not a collection of unconnected ones.
+> Where no good connection exists, add the best available alternative, even if it is dangerous,
+> and rate its `stress` honestly.
+
+To decide, think of the trips a segment is typically used for.
+The distances are rough guides and refer to the whole trip, not to the length of the segment.
+
+| Value | Choose it for | On the website |
+| --- | --- | --- |
+| `0` main (*überregional*) | main routes for long trips (more than 10 km) | thick, visible at all zoom levels |
+| `1` regional (*regional*) | minor routes for shorter trips (3-10 km), complementing the main routes | thin, hidden when zoomed out |
+| `2` local (*lokal*) | local shortcuts and feeders to other routes | thinnest, only visible when zoomed in close |
+
+> [!NOTE]
+> There is a second reason to choose `priority=2`, which should be used rarely:
+> the segment is a stressful but still relevant alternative to a safer route,
+> usually this means stressful fast route vs. safe detour.
+> The low priority keeps the visual focus on the safer route.
+
 ## Errors and Warnings
 
 The JOSM style highlights problems while you edit,
