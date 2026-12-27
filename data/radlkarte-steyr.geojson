@@ -539,7 +539,6 @@
 {"geometry": {"coordinates": [14.40869, 48.02105], "type": "Point"}, "properties": {"description": "\u00dcber Steg", "dismount": "yes", "id": 573}, "type": "Feature"},
 {"geometry": {"coordinates": [[14.40665, 48.00696], [14.40658, 48.00696], [14.40673, 48.00623], [14.40679, 48.00587], [14.40682, 48.00552], [14.40665, 48.00483], [14.40644, 48.00445], [14.40524, 48.00308]], "type": "LineString"}, "properties": {"id": 574, "priority": "0", "stress": "0"}, "type": "Feature"},
 {"geometry": {"coordinates": [[14.41881, 48.03409], [14.41839, 48.0332], [14.41829, 48.03277], [14.41846, 48.03096], [14.41868, 48.02913], [14.41875, 48.02866], [14.41895, 48.02867], [14.41924, 48.02869]], "type": "LineString"}, "properties": {"id": 575, "priority": "2", "stress": "0"}, "type": "Feature"},
-{"geometry": {"coordinates": [14.39339, 48.0447], "type": "Point"}, "properties": {"id": 576}, "type": "Feature"},
 {"geometry": {"coordinates": [[14.4556, 48.21605], [14.46013, 48.21569]], "type": "LineString"}, "properties": {"id": 577, "priority": "0", "stress": "0"}, "type": "Feature"},
 {"geometry": {"coordinates": [14.46815, 48.09895], "type": "Point"}, "properties": {"description": "Kraftwerk Staning - Stiegen auf dem Weg entlang der Staumauer", "dismount": "yes", "id": 578, "nocargo": "yes"}, "type": "Feature"},
 {"geometry": {"coordinates": [14.36791, 48.04888], "type": "Point"}, "properties": {"description": "Stark befahrener Freiland-Abschnitt zwischen Gr\u00fcndberg und Bierh\u00e4uslberg-Uferstra\u00dfe", "id": 579, "warning": "yes"}, "type": "Feature"},
