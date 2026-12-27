@@ -1,10 +1,12 @@
 # Mapping
 
 Route data is stored in `GeoJSON` format with the following attributes.
-Any other attribute is an error, e.g. typos, line attributes on points or leftover OSM tags.
-Points and lines without any attributes are errors as well.
+Everything else is reported as a mistake, see [errors and warnings](#errors-and-warnings).
 
-## Attributes defining Routes and Points of Interest
+## Attribute Specification
+
+This section is the main specification of radlkarte data attributes.
+If other parts of this repo disagree, this specification overrules them.
 
 ### Routes (Lines)
 
@@ -18,19 +20,16 @@ which priority / stress category.
 
 **Optional** (omitting the attributes means `no`; an explicit `no` is accepted but redundant):
 
-- `oneway`=`yes`: route only legal in one direction
+- `oneway`=`yes`: route only legal in the direction in which the line is drawn
 - `steep`=`yes`: very steep, e.g. more than 5-6%, but excluding short ramps
 - `unpaved`=`yes`: dirt, gravel or extremely uneven surfaces even though they are paved
 
 **Hiding a line**: to remove a line from the map temporarily, e.g. during construction works,
 rename `priority` to `disabled:priority`.
 
-**Region boundaries**: `boundary`=`radlkarte_region` marks the border between two radlkarte regions.
-It is only a helper for maintainers and not shown on the website.
-
 ### Points of Interest (Points)
 
-To define a point as Point of Interest one of these tags must be added.
+To define a point as Point of Interest at least one of these attributes must be added.
 Note, that `yes` is the only legal value.
 
 - `dismount`=`yes`: bicycle must or should be pushed (in at least one direction),
@@ -42,7 +41,8 @@ Note, that `yes` is the only legal value.
   (to highlight especially dangerous segments)
 - `swimming`=`yes`: Badestelle (bathing spot / swimming location)
 
-POIs must also have a priority:
+POIs should also have a priority.
+Without one, they are shown with medium prominence:
 
 - `priority`=`0` (highest), `1` (medium), `2` (lowest):
   determines how prominently the point is drawn
@@ -50,6 +50,11 @@ POIs must also have a priority:
 **Optional**:
 
 - `description`: string explaining details shown to users in a popup.
+
+### Region Boundaries (Lines)
+
+`boundary`=`radlkarte_region` marks the border between adjacent radlkarte regions.
+It is only a helper for maintainers and not shown on the website.
 
 ### Internal Notes for Maintainers (Lines and Points)
 
@@ -90,15 +95,18 @@ the website:
 
 ### Editing Workflow
 
-1. Load an existing radlkarte `GeoJSON` file,
-   e.g. [radlkarte-example.geojson](../data/radlkarte-example.geojson), or create a new layer
+1. Load an existing radlkarte `GeoJSON` file, or create a new layer.
+   To try out the highlighting use [radlkarte-example.geojson](../data/radlkarte-example.geojson),
+   which contains errors such as `stress=4`
 2. Edit routes and fix highlighted [errors and warnings](#errors-and-warnings)
 3. Save the result as `GeoJSON` (not as `.osm`!)
 4. Prepare (minify, add bbox,..) the .geojson with the [development tools](development.md):
    `./data/prepare_network.py [path to GeoJSON file]`.
-   This overwrites the file, even if errors are reported.
+   This overwrites the file, even if errors are reported,
+   so that you can look up the reported ids in it.
    Reload it in JOSM before you continue editing, otherwise you overwrite the prepared version.
-5. Commit and push to `git` and create a pull request
+5. If errors were reported, fix them in JOSM, then save and run the script again
+6. Commit and push to `git` and create a pull request
 
 ## Errors and Warnings
 
@@ -113,14 +121,14 @@ and `prepare_network.py` reports the same errors and warnings as text, including
 **Errors** for points and lines:
 
 - no attributes at all
-- an unknown attribute, e.g. the typo `upaved`, or `stress` on a point
+- an unknown attribute, e.g. the typo `upaved`, `stress` on a point or `description` on a line
 - a value that is not allowed, e.g. `dismount=1` or `oneway=true` instead of `yes`, or `priority=x`
 
 Errors for lines only:
 
 - `priority` or `stress` is missing (unless the line is hidden with `disabled:priority`)
 - both `priority` and `disabled:priority` are present
-- `boundary` is combined with any other line attribute
+- `boundary` is combined with any route attribute
 
 Errors for points only:
 
@@ -129,18 +137,8 @@ Errors for points only:
 
 **Warnings**:
 
-- an attribute is explicitly set to `no`, which is redundant: remove the attribute
+- an optional line attribute is explicitly set to `no`, which is redundant: remove the attribute
 - a line is hidden with `disabled:priority`: a reminder to show it again when the time has come
 - `fixme` is set: the element needs to be (re)evaluated or corrected
 - a point has no `priority` yet: it is shown with medium prominence until reviewed.
   `prepare_network.py` only prints the number of these points
-
-Good to know:
-
-- The style is made for radlkarte files.
-  In plain OSM data nearly everything is marked as an error,
-  so use the style without verification there (see [setup](#setup)).
-- `prepare_network.py` lists all problems at once.
-  It always writes the prepared file, **even if there are errors**,
-  so the reported ids can be looked up in it.
-  An error therefore does not mean that nothing was changed.

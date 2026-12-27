@@ -369,6 +369,10 @@ Required changes: `data/josm-radlkarte-style.mapcss` gains visual feedback for t
 and `prepare_network.py` validates it.
 When the attribute is absent the default is 1 (medium prominency).
 
+**The attribute specification is `docs/mapping.md`.**
+Its "Attribute Specification" section defines the names, allowed values and meaning
+of all route data attributes, and wins over this document if they disagree.
+
 **Point validation is strict.** These are errors:
 
 - a known attribute with a bad value (`warning=2`, `priority=-1`, `swimming=pool`)
@@ -426,7 +430,6 @@ All errors in all given files are reported before the script exits non-zero.
 Files are still written, so that newly assigned ids in the report can be looked up.
 The mapcss style highlights the same errors in red and the warnings in yellow,
 where `fixme` and points without a `priority` also count as warnings.
-The attribute reference for mappers is `docs/mapping.md`.
 
 `data/josm-radlkarte-style-no-verification.mapcss` is a variant that does not highlight errors
 and warnings except `fixme`, for working with regular OSM data.
