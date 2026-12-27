@@ -370,9 +370,8 @@ Required changes: `data/josm-radlkarte-style.mapcss` gains visual feedback for t
 and `prepare_network.py` validates it.
 When the attribute is absent the default is 1 (medium prominency).
 
-**The attribute specification is `docs/mapping.md`.**
-Its "Attribute Specification" section defines the names,
-allowed values and meaning of all route data attributes,
+**The attribute specification is `docs/route-data.md`.**
+It defines the names, allowed values and meaning of all route data attributes,
 and wins over this document if they disagree.
 
 **Point validation is strict.** These are errors:

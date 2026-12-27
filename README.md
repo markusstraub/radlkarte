@@ -27,7 +27,8 @@ information for cyclists.
 ## Route Data
 
 Route data is authored by hand in JOSM and stored as `GeoJSON` in `data/`.
-See [Mapping](docs/mapping.md) for the data format and editing instructions.
+See [Route Data](docs/route-data.md) for the data format and [Mapping](docs/mapping.md)
+for editing instructions.
 
 ## Development
 

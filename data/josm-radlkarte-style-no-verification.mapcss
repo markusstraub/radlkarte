@@ -4,7 +4,7 @@
  * Use it when working with regular OSM data. For editing radlkarte files use
  * josm-radlkarte-style.mapcss. Keep the colors, widths and icons of the two in sync.
  *
- * See https://github.com/markusstraub/radlkarte/blob/main/docs/mapping.md for spec.
+ * See https://github.com/markusstraub/radlkarte/blob/main/docs/route-data.md for spec.
  */
 
 /* stress: 0=calm, 1=medium, 2=stressful */

@@ -1,6 +1,6 @@
 /**
  * Radlkarte.at style. 
- * See https://github.com/markusstraub/radlkarte/blob/main/docs/mapping.md for spec.
+ * See https://github.com/markusstraub/radlkarte/blob/main/docs/route-data.md for spec.
  */
 
 /* stress: 0=calm, 1=medium, 2=stressful */

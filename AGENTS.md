@@ -20,8 +20,7 @@ The spec is the authority on intended behaviour.
 Where this file and the spec disagree, the spec wins and this file needs updating.
 
 The exception is the route data attributes
-(names, allowed values and meaning):
-their specification is the "Attribute Specification" section of `docs/mapping.md`.
+(names, allowed values and meaning): their specification is `docs/route-data.md`.
 It wins over everything else in this repository, including the design spec,
 `prepare_network.py` and the MapCSS styles.
 Whatever disagrees with it needs updating.
@@ -98,9 +97,10 @@ A way carrying any route attribute
 must have both `priority` and `stress`, unless it is hidden with `disabled:priority`.
 Unknown way attributes and features without any attributes are errors too.
 The MapCSS style mirrors the same rules as red highlights,
-so the two must be kept in sync
-when the vocabulary changes. docs/mapping.md holds the attribute specification,
-which both must follow, and the meaning of each highlight colour.
+so the two must be kept in sync when the vocabulary changes.
+`docs/route-data.md` holds the attribute specification, which both must follow.
+`docs/mapping.md` holds the editing instructions for contributors, the list of errors and warnings,
+and the meaning of each highlight colour.
 
 **POI data** is generated in two steps and is **not** committed to git:
 
