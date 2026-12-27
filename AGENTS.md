@@ -24,6 +24,14 @@ It wins over everything else in this repository, including the design spec,
 `prepare_network.py` and the MapCSS styles.
 Whatever disagrees with it needs updating.
 
+Likewise, these sections of `docs/mapping.md` are canonical:
+
+- "What to Map": purpose and target group of Radlkarte, and which routes belong on the map
+- "Choosing Stress and Priority": how to rate routes
+
+Other texts on these topics, e.g. in `README.md`, `index.html` or the rewritten website,
+must follow them.
+
 ## Commands
 
     pytest                          # Python tests (data/test/), from the repository root

@@ -77,11 +77,11 @@ Some subjectivity is unavoidable, but ratings should be as objective and compara
 > Always ask yourself the same question:
 > how relaxed would an average parent be cycling here with kids?
 
-| Value | Color | Choose it for | Examples |
+| Value | On the website | Choose it for | Examples |
 | --- | --- | --- | --- |
 | `0` calm (*gemütlich*) | dark blue | paths separated from motor traffic, or roads with very few and slow motor vehicles | cycle paths, pedestrian zones (even if many pedestrians may slow you down) |
 | `1` medium (*durchschnittlich*) | light blue | mixed traffic with a moderate amount of slow motor vehicles, or separated paths that still have many danger spots with motor vehicles | 30 kph zones where the limit is mostly respected, cycle paths with many driveways and crossings |
-| `2` stressful (*stressig*) | orange | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/oesterreich/abstand-zur-tuerzone-macht-sicher) | busy rat runs in 30 kph zones, cycle lanes right next to parked cars, country roads |
+| `2` stressful (*stressig*) | orange | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/oesterreich/abstand-zur-tuerzone-macht-sicher) | 30 kph zones with cut-through traffic, cycle lanes right next to parked cars, country roads |
 
 ### Priority
 
@@ -94,15 +94,18 @@ the thinner the line, and the further you have to zoom in to see it.
 > not a collection of unconnected ones.
 > Where no good connection exists, add the best available alternative, even if it is dangerous,
 > and rate its `stress` honestly.
+>
+> This also applies to the main routes alone:
+> all segments with `priority=0` together must form a closed network without holes.
 
 To decide, think of the trips a segment is typically used for.
 The distances are rough guides and refer to the whole trip, not to the length of the segment.
 
-| Value | Choose it for | On the website |
+| Value | On the website | Choose it for |
 | --- | --- | --- |
-| `0` main (*überregional*) | main routes for long trips (more than 10 km) | thick, visible at all zoom levels |
-| `1` regional (*regional*) | minor routes for shorter trips (3-10 km), complementing the main routes | thin, hidden when zoomed out |
-| `2` local (*lokal*) | local shortcuts and feeders to other routes | thinnest, only visible when zoomed in close |
+| `0` | thick, visible at all zoom levels | main routes for long trips (more than 10 km) |
+| `1` | thin, hidden when zoomed out | regional routes for shorter trips (3-10 km), complementing the main routes |
+| `2` | thinnest, only visible when zoomed in close | local shortcuts and feeders to other routes |
 
 > [!NOTE]
 > There is a second reason to choose `priority=2`, which should be used rarely:

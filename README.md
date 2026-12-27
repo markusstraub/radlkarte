@@ -45,5 +45,6 @@ The license for all our code and data is [Apache 2.0](LICENSE).
 
 This excludes [third-party libraries](docs/third-party-libraries.md), fonts and icons.
 
-> [!note] If you use the software and/or route data the preferred way to credit is:
+> [!NOTE]
+> If you use the software and/or route data the preferred way to credit is:
 > **© radlkarte.at - Radlobby Österreich**
