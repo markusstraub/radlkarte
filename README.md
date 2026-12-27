@@ -1,12 +1,11 @@
 # radlkarte.at
 
-Website for desktop, tablet & smartphone usage with the goal to provide useful (route) information
-for cyclists.
+Website for desktop, tablet & smartphone usage with the goal to provide useful hand-crafted (route)
+information for cyclists.
+
+> [!note] A rewrite using MapLibre is currently in progress (as of late 2026)
 
 ![radlkarte banner](css/radlkarte-banner.jpg)
-
-> If you use the software and/or route data the preferred way to credit is:
-> **© radlkarte.at - Radlobby Österreich**
 
 ## Features
 
@@ -28,7 +27,7 @@ for cyclists.
 ## Route Data
 
 Route data is authored by hand in JOSM and stored as `GeoJSON` in `data/`.
-See [Mapping](docs/mapping.md) for the attributes and editing instructions.
+See [Mapping](docs/mapping.md) for the data format and editing instructions.
 
 ## Development
 
@@ -36,6 +35,9 @@ See [Development](docs/development.md) for the local setup, the available comman
 
 ## License
 
-The license for all our code and data is [here](LICENSE).
+The license for all our code and data is [Apache 2.0](LICENSE).
 
 This excludes [third-party libraries](docs/third-party-libraries.md), fonts and icons.
+
+> [!note] If you use the software and/or route data the preferred way to credit is:
+> **© radlkarte.at - Radlobby Österreich**
