@@ -151,7 +151,7 @@ Kept but moved to npm: `opening_hours`.
 
 TypeScript is chosen for a rewrite of this size: the GeoJSON property vocabulary
 (`priority`, `stress`, `oneway`, `steep`, `unpaved`, `disabled:priority`, `boundary`, `dismount`,
-`nocargo`, `warning`, `speed100`, `swimming`, `description`, `note`, `fixme`)
+`nocargo`, `warning`, `fasttraffic`, `swimming`, `description`, `note`, `fixme`)
 and the MapLibre style API both benefit from compile-time checking.
 The cost is a higher barrier for casual contributors, who today can edit a single plain `.js` file.
 This is accepted; data contributors work in JOSM and are unaffected.
@@ -378,8 +378,8 @@ and wins over this document if they disagree.
 **Point validation is strict.** These are errors:
 
 - a known attribute with a bad value (`warning=2`, `priority=-1`, `swimming=pool`)
-- any unknown attribute, i.e. anything but `dismount`, `nocargo`, `warning`, `speed100`, `swimming`,
-  `priority`, `description`, `note`, `fixme` and the generated `id`.
+- any unknown attribute, i.e. anything but `dismount`, `nocargo`, `warning`, `fasttraffic`,
+  `swimming`, `priority`, `description`, `note`, `fixme` and the generated `id`.
   Typical cases are typos, way attributes such as `stress` on a node, and leftover OSM tags.
 - a `priority` or `description` without a type, i.e. without any of the first five attributes
 - no attributes at all, apart from the generated `id`
@@ -451,8 +451,9 @@ while keeping everything findable close up.
 
 ### New problem type
 
-`speed100` — road shared with cars,
-with a high speed limit (e.g. 100 km/h) and no separate cycling infrastructure.
+`fasttraffic` — road shared with fast motor traffic (e.g. a 100 km/h speed limit)
+and without separate cycling infrastructure.
+It was called `speed100` until 2026-12-27, renamed so that it does not refer to a specific limit.
 Requires a new icon, a new attribute recognised by `prepare_network.py` and the mapcss style,
 a symbol layer, and popup text.
 It behaves like the existing `dismount`/`nocargo`/`warning` types in every other respect.

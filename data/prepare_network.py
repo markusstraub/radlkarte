@@ -21,7 +21,7 @@ import sys
 logFormatter = "%(asctime)s - %(levelname)s - %(message)s"
 logging.basicConfig(format=logFormatter, level=logging.INFO)
 
-PROBLEM_ATTRIBUTES = ("dismount", "nocargo", "warning", "speed100")
+PROBLEM_ATTRIBUTES = ("dismount", "nocargo", "warning", "fasttraffic")
 VALID_PRIORITIES = ("0", "1", "2")
 VALID_STRESS = ("0", "1", "2")
 OPTIONAL_WAY_FLAGS = ("oneway", "steep", "unpaved")
@@ -68,7 +68,7 @@ def check_flag(properties, key):
 def validate_point_properties(feature):
     """Check a Point feature's problem-marker attributes and other categories.
 
-    Recognized keys are problem attributes (dismount, nocargo, warning, speed100),
+    Recognized keys are problem attributes (dismount, nocargo, warning, fasttraffic),
     priority (optional), and other rendered categories such as swimming.
 
     There must be at least one attribute (besides the generated id), all attributes

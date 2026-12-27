@@ -39,8 +39,8 @@ def test_valid_problem_point_has_no_problems():
     assert prepare_network.validate_point_properties(point(warning="yes", priority="0")) == []
 
 
-def test_speed100_is_a_recognised_problem_attribute():
-    assert prepare_network.validate_point_properties(point(speed100="yes")) == []
+def test_fasttraffic_is_a_recognised_problem_attribute():
+    assert prepare_network.validate_point_properties(point(fasttraffic="yes")) == []
 
 
 def test_absent_priority_is_allowed():
@@ -58,7 +58,7 @@ def test_unknown_point_attributes_are_reported():
 
 def test_all_documented_point_attributes_are_known():
     feature = point(
-        id=1, dismount="yes", nocargo="yes", warning="yes", speed100="yes",
+        id=1, dismount="yes", nocargo="yes", warning="yes", fasttraffic="yes",
         swimming="yes", priority="0", description="Engstelle",
     )
     assert prepare_network.validate_point_properties(feature) == []
@@ -73,12 +73,12 @@ def test_note_and_fixme_are_allowed_on_points_and_ways():
 
 def test_description_without_a_type_is_reported():
     assert prepare_network.validate_point_properties(point(description="Engstelle")) == [
-        "description without a type (dismount, nocargo, warning, speed100, swimming)"
+        "description without a type (dismount, nocargo, warning, fasttraffic, swimming)"
     ]
 
 
 def test_priority_without_a_type_is_reported():
-    types = "(dismount, nocargo, warning, speed100, swimming)"
+    types = "(dismount, nocargo, warning, fasttraffic, swimming)"
     assert prepare_network.validate_point_properties(point(priority="1")) == [
         f"priority without a type {types}"
     ]
@@ -288,12 +288,12 @@ def test_cli_warns_about_redundant_flags_but_succeeds(tmp_path):
 
 def test_point_types_with_value_no_are_errors():
     """Unlike the optional way flags, which tolerate a redundant 'no'."""
-    feature = point(dismount="no", nocargo="no", warning="no", speed100="no", swimming="no")
+    feature = point(dismount="no", nocargo="no", warning="no", fasttraffic="no", swimming="no")
     assert prepare_network.validate_point_properties(feature) == [
         "dismount=no (only 'yes' is allowed)",
         "nocargo=no (only 'yes' is allowed)",
         "warning=no (only 'yes' is allowed)",
-        "speed100=no (only 'yes' is allowed)",
+        "fasttraffic=no (only 'yes' is allowed)",
         "swimming=no (only 'yes' is allowed)",
     ]
 

@@ -74,7 +74,7 @@ node[warning=yes] {
     text: auto;
 }
 
-node[speed100=yes] {
+node[fasttraffic=yes] {
     icon-image: "presets/vehicle/restriction/maxspeed.svg";
     text: auto;
 }

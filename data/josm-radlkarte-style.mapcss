@@ -64,7 +64,7 @@ node[warning=yes] {
     text: auto;
 }
 
-node[speed100=yes] {
+node[fasttraffic=yes] {
     icon-image: "presets/vehicle/restriction/maxspeed.svg";
     text: auto;
 }
@@ -104,14 +104,14 @@ node[priority=2] {
 node[dismount][dismount!=yes]::rk_error,
 node[nocargo][nocargo!=yes]::rk_error,
 node[warning][warning!=yes]::rk_error,
-node[speed100][speed100!=yes]::rk_error,
+node[fasttraffic][fasttraffic!=yes]::rk_error,
 node[swimming][swimming!=yes]::rk_error,
 node[priority][priority!=0][priority!=1][priority!=2]::rk_error,
-node[description][dismount!=yes][nocargo!=yes][warning!=yes][speed100!=yes][swimming!=yes]::rk_error,
-node[priority][dismount!=yes][nocargo!=yes][warning!=yes][speed100!=yes][swimming!=yes]::rk_error,
-node[/^(?!(dismount|nocargo|warning|speed100|swimming|priority|description|note|fixme|id)$)/]::rk_error,
-node:unconnected[!dismount][!nocargo][!warning][!speed100][!swimming][!priority][!description][!note][!fixme]::rk_error,
-node[id][!dismount][!nocargo][!warning][!speed100][!swimming][!priority][!description][!note][!fixme]::rk_error {
+node[description][dismount!=yes][nocargo!=yes][warning!=yes][fasttraffic!=yes][swimming!=yes]::rk_error,
+node[priority][dismount!=yes][nocargo!=yes][warning!=yes][fasttraffic!=yes][swimming!=yes]::rk_error,
+node[/^(?!(dismount|nocargo|warning|fasttraffic|swimming|priority|description|note|fixme|id)$)/]::rk_error,
+node:unconnected[!dismount][!nocargo][!warning][!fasttraffic][!swimming][!priority][!description][!note][!fixme]::rk_error,
+node[id][!dismount][!nocargo][!warning][!fasttraffic][!swimming][!priority][!description][!note][!fixme]::rk_error {
     symbol-shape: circle;
     symbol-size: 34;
     symbol-stroke-width: 4;
@@ -192,7 +192,7 @@ node[warning=yes][!description]::rk_warning,
 node[dismount=yes][!priority]::rk_warning,
 node[nocargo=yes][!priority]::rk_warning,
 node[warning=yes][!priority]::rk_warning,
-node[speed100=yes][!priority]::rk_warning,
+node[fasttraffic=yes][!priority]::rk_warning,
 node[swimming=yes][!priority]::rk_warning {
     symbol-shape: circle;
     symbol-size: 28;

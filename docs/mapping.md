@@ -38,8 +38,8 @@ Note, that `yes` is the only legal value.
   e.g. cargo bicycles or bikes with trailers due to e.g. stairs or chicanes
 - `warning`=`yes`: generic problematic location,
   should always be combined with the `description` attribute
-- `speed100`=`yes`: road shared with cars, a high (e.g. 100 kph) speed limit,
-  and no separate cycling infrastructure (to highlight especially dangerous segments)
+- `fasttraffic`=`yes`: road shared with fast motor traffic (more than 70 kph)
+  and without separate cycling infrastructure (to highlight especially dangerous segments)
 - `swimming`=`yes`: Badestelle (bathing spot / swimming location)
 
 POIs should also have a priority.
@@ -134,7 +134,7 @@ Errors for lines only:
 Errors for points only:
 
 - a `priority` or `description` without a type, i.e. without `dismount`, `nocargo`, `warning`,
-  `speed100` or `swimming` set to `yes`
+  `fasttraffic` or `swimming` set to `yes`
 
 **Warnings**:
 
