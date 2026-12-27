@@ -32,6 +32,14 @@ follow a `--`: `npm run pois:download -- --only-region wien`. Without it npm war
 `Unknown cli config` and the script runs with no arguments. Plain paths pass through
 either way; always using `--` is the safe habit.
 
+## Markdown
+
+All Markdown in this repository must be formatted with [rumdl](https://rumdl.dev): run
+`rumdl fmt <file>` on every Markdown file you change. The rules are in `.rumdl.toml`.
+
+If a file was not formatted before, reformat it in a separate commit without any other
+changes, and add the hash of that commit to `.git-blame-ignore-revs`.
+
 ## Target architecture
 
 **MapLibre GL JS, Vite and TypeScript.** The route network is drawn with one line
