@@ -65,8 +65,8 @@ For the `yes` attributes, omitting them means `no`; an explicit `no` is accepted
 
 1. [Install JOSM](https://josm.openstreetmap.de)
 2. Get the radlkarte files and tools as described in [development](development.md)
-3. In JOSM go to `Edit > Preferences… > Map Paint Styles`
-   and add one or both styles, but only activate one of them at a time:
+3. In JOSM go to `Edit > Preferences… > Map Paint Styles` and add one or both styles,
+   but only activate one of them at a time:
    - [josm-radlkarte-style.mapcss](../data/josm-radlkarte-style.mapcss) for editing radlkarte files.
      It highlights [errors and warnings](#errors-and-warnings),
      but also marks nearly everything in plain OSM data as an error.
@@ -91,8 +91,8 @@ the website:
    e.g. [radlkarte-example.geojson](../data/radlkarte-example.geojson), or create a new layer
 2. Edit routes and fix highlighted [errors and warnings](#errors-and-warnings)
 3. Save the result as `GeoJSON` (not as `.osm`!)
-4. Prepare (minify, add bbox,..) the .geojson with the
-   [development tools](development.md): `./data/prepare_network.py [path to GeoJSON file]`.
+4. Prepare (minify, add bbox,..) the .geojson with the [development tools](development.md):
+   `./data/prepare_network.py [path to GeoJSON file]`.
    This overwrites the file, even if errors are reported.
    Reload it in JOSM before you continue editing, otherwise you overwrite the prepared version.
 5. Commit and push to `git` and create a pull request
@@ -137,8 +137,8 @@ Good to know:
 - A point can show an error and a warning at once.
   A line with an error only shows the error.
 - The style is made for radlkarte files.
-  In plain OSM data nearly everything is marked as an error, so use the style without verification there
-  (see [setup](#setup)).
+  In plain OSM data nearly everything is marked as an error,
+  so use the style without verification there (see [setup](#setup)).
 - `prepare_network.py` lists all problems at once.
   It always writes the prepared file, **even if there are errors**,
   so the reported ids can be looked up in it.

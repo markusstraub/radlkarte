@@ -1,37 +1,68 @@
 # POI Data Pipeline Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL:
+> Use superpowers:subagent-driven-development (recommended)
+> or superpowers:executing-plans to implement this plan task-by-task.
+> Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the Python side of the Radlkarte 2026 rewrite — a new `merge_pois.py` that turns per-region Overpass downloads into region-agnostic per-type GeoJSON, plus problem-point attribute validation in `prepare_geojson.py`.
+**Goal:** Build the Python side of the Radlkarte 2026 rewrite —
+a new `merge_pois.py` that turns per-region Overpass downloads into region-agnostic per-type
+GeoJSON, plus problem-point attribute validation in `prepare_geojson.py`.
 
-**Architecture:** Pure functions over plain dicts, unit-tested with pytest. `download_pois_from_osm.py` keeps its current role and is not touched; `merge_pois.py` is a new post-processing step that reads `data/osm-overpass/<region>-<type>.json` and writes `data/poi/<type>.geojson`. Deduplication happens on the OSM `type/id` key for regular POIs and on station name for transit, because region bounding boxes overlap around Vienna. Tag-soup flattening moves from the browser to build time.
+**Architecture:** Pure functions over plain dicts, unit-tested with pytest.
+`download_pois_from_osm.py` keeps its current role and is not touched;
+`merge_pois.py` is a new post-processing step that reads `data/osm-overpass/<region>-<type>.json`
+and writes `data/poi/<type>.geojson`.
+Deduplication happens on the OSM `type/id` key for regular POIs and on station name for transit,
+because region bounding boxes overlap around Vienna.
+Tag-soup flattening moves from the browser to build time.
 
-**Tech Stack:** Python 3.14, pytest 9, stdlib only (`json`, `pathlib`, `argparse`, `logging`) — matching `download_pois_from_osm.py`, which has no third-party dependencies.
+**Tech Stack:** Python 3.14, pytest 9, stdlib only
+(`json`, `pathlib`, `argparse`, `logging`)
+— matching `download_pois_from_osm.py`, which has no third-party dependencies.
 
 ## Global Constraints
 
-- Python standard library only. Do not add dependencies to the Python tooling.
-- Output GeoJSON must be deterministic: features sorted by OSM key, `json.dump(..., sort_keys=True)`. Two runs over the same input produce byte-identical files.
-- POI output is **not** committed to git — `data/poi/` goes in `.gitignore`, like `/data/osm-overpass` already is.
-- `opening_hours` values are emitted as **raw OSM strings**. Evaluation stays in the browser (the `opening_hours` library needs the viewer's clock).
-- Coordinates are rounded to **5 decimal places**, matching `restrict_decimal_precision` in `prepare_geojson.py`.
-- Problem-point attribute vocabulary: `dismount`, `nocargo`, `warning`, `speed100` — value always `yes`.
-- Additional rendered point category: `swimming` — value always `yes`. Not a problem
-  type, but validated the same way. (Renamed from `leisure=swimming_pool` in 84c9c5e so
-  every radlkarte attribute uses the same yes-flag format.)
-- **Validation checks values, never presence.** A recognised key with a bad value is
-  reported; a point carrying none of the recognised keys is valid and silent. (Amended
-  2026-08-04 after Task 2 measured the presence-requiring rule against real data: it
-  flagged 369 points, 6 of them real. See the spec's Priority section.)
-- Priority vocabulary: `0`, `1`, `2` where 0 is most prominent. **Absence is meaningful** and must never be filled in at build time (see Task 2).
+- Python standard library only.
+  Do not add dependencies to the Python tooling.
+- Output GeoJSON must be deterministic: features sorted by OSM key,
+  `json.dump(..., sort_keys=True)`.
+  Two runs over the same input produce byte-identical files.
+- POI output is **not** committed to git — `data/poi/` goes in `.gitignore`,
+  like `/data/osm-overpass` already is.
+- `opening_hours` values are emitted as **raw OSM strings**.
+  Evaluation stays in the browser (the `opening_hours` library needs the viewer's clock).
+- Coordinates are rounded to **5 decimal places**,
+  matching `restrict_decimal_precision` in `prepare_geojson.py`.
+- Problem-point attribute vocabulary: `dismount`, `nocargo`, `warning`, `speed100` —
+  value always `yes`.
+- Additional rendered point category: `swimming` — value always `yes`.
+  Not a problem type, but validated the same way.
+  (Renamed from `leisure=swimming_pool` in 84c9c5e so every radlkarte attribute uses the same
+  yes-flag format.)
+- **Validation checks values, never presence.**
+  A recognised key with a bad value is reported;
+  a point carrying none of the recognised keys is valid
+  and silent. (Amended 2026-08-04 after Task 2 measured the presence-requiring rule against real
+  data: it flagged 369 points, 6 of them real.
+  See the spec's Priority section.)
+- Priority vocabulary: `0`, `1`, `2` where 0 is most prominent.
+  **Absence is meaningful** and must never be filled in at build time (see Task 2).
 - All log output goes through `logging`, format as already configured in the two existing scripts.
 - Run tests from the repository root with `pytest`.
 
 ## Key design decision: absent `priority` stays absent
 
-The spec says the default for a missing point `priority` is 1. That default is applied **in the frontend**, not written into the GeoJSON by `prepare_geojson.py`.
+The spec says the default for a missing point `priority` is 1.
+That default is applied **in the frontend**, not written into the GeoJSON by `prepare_geojson.py`.
 
-Reason: the spec's Priority section commits area maintainers to reviewing every existing problem point in JOSM. If the build stamped `priority=1` into the data, "not yet reviewed" and "deliberately medium" would become indistinguishable and that review could never be tracked. Keeping the attribute absent lets a JOSM MapCSS rule highlight exactly the points still needing attention (Task 3).
+Reason: the spec's Priority section commits area maintainers to reviewing every existing problem
+point in JOSM.
+If the build stamped `priority=1` into the data,
+"not yet reviewed" and "deliberately medium" would become indistinguishable and
+that review could never be tracked.
+Keeping the attribute absent lets a JOSM MapCSS rule highlight exactly the points still needing
+attention (Task 3).
 
 Consequence for the frontend plan: it must treat missing `priority` on a Point as 1.
 
@@ -54,22 +85,28 @@ Consequence for the frontend plan: it must treat missing `priority` on a Point a
 
 ### Task 1: Make the pytest suite runnable from the repo root
 
-The existing suite only works when the working directory is `data/test` — it does `sys.path.append("..")` and opens fixtures by bare filename. Every later task adds tests, so fix this first.
+The existing suite only works when the working directory is `data/test` —
+it does `sys.path.append("..")` and opens fixtures by bare filename.
+Every later task adds tests, so fix this first.
 
 **Files:**
+
 - Create: `pyproject.toml`
 - Modify: `data/test/test_prepare_geojson.py` (whole file)
 - Modify: `AGENTS.md:15-17` (the Commands section)
 
 **Interfaces:**
-- Consumes: nothing.
-- Produces: `pytest` run from the repository root collects and passes `data/test/`. All later tasks rely on this.
 
+- Consumes: nothing.
+- Produces: `pytest` run from the repository root collects and passes `data/test/`.
+  All later tasks rely on this.
 - [ ] **Step 1: Run the suite from the root to see it fail**
 
 Run: `cd /home/evod/projects/radlkarte && pytest`
 
-Expected: a collection error — `ModuleNotFoundError: No module named 'prepare_geojson'`. The `sys.path.append("..")` in the test resolves relative to the working directory, so from the root it points outside the repository.
+Expected: a collection error — `ModuleNotFoundError: No module named 'prepare_geojson'`.
+The `sys.path.append("..")` in the test resolves relative to the working directory,
+so from the root it points outside the repository.
 
 - [ ] **Step 2: Add pytest configuration**
 
@@ -81,7 +118,8 @@ pythonpath = ["data"]
 testpaths = ["data/test"]
 ```
 
-`pythonpath` makes `import prepare_geojson` work regardless of the working directory. `testpaths` means a bare `pytest` finds the suite.
+`pythonpath` makes `import prepare_geojson` work regardless of the working directory.
+`testpaths` means a bare `pytest` finds the suite.
 
 - [ ] **Step 3: Rewrite the test module to be location-independent**
 
@@ -117,17 +155,21 @@ def test_minify_again(tmp_path):
     assert filecmp.cmp(output, EXPECTED_GEOJSON, shallow=False)
 ```
 
-Three changes beyond the path fix: fixtures are resolved from the module's own location, output goes to pytest's `tmp_path` instead of littering `data/test/`, and `filecmp.cmp` gets `shallow=False` so it compares content rather than `stat` signatures.
+Three changes beyond the path fix: fixtures are resolved from the module's own location,
+output goes to pytest's `tmp_path` instead of littering `data/test/`,
+and `filecmp.cmp` gets `shallow=False` so it compares content rather than `stat` signatures.
 
 - [ ] **Step 4: Run the suite to verify it passes**
 
-Run: `cd /home/evod/projects/radlkarte && pytest -v`
-Expected: PASS, `2 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest -v` Expected: PASS, `2 passed`.
 
 - [ ] **Step 5: Confirm it still works from the old directory**
 
-Run: `cd /home/evod/projects/radlkarte/data/test && pytest -v`
-Expected: PASS, `2 passed`. (pytest finds `pyproject.toml` by walking up to the repo root, so both invocations work. If this fails, do not paper over it — the `pythonpath` entry is relative to the config file's directory and must resolve to `<repo>/data`.)
+Run: `cd /home/evod/projects/radlkarte/data/test && pytest -v` Expected: PASS,
+`2 passed`. (pytest finds `pyproject.toml` by walking up to the repo root, so both invocations work.
+If this fails, do not paper over it —
+the `pythonpath` entry is relative to the config file's directory
+and must resolve to `<repo>/data`.)
 
 - [ ] **Step 6: Update the documented command**
 
@@ -151,20 +193,28 @@ git commit -m "test: make pytest suite runnable from the repository root"
 
 ### Task 2: Validate problem-point attributes in `prepare_geojson.py`
 
-Today an unrecognised Point feature is only noticed in the browser console at runtime (`radlkarte.js:190`). Move that check to the authoring step, and add `speed100` and `priority` to the vocabulary it knows.
+Today an unrecognised Point feature is only noticed in the browser console at runtime
+(`radlkarte.js:190`).
+Move that check to the authoring step, and add `speed100` and `priority` to the vocabulary it knows.
 
 **Files:**
-- Modify: `data/prepare_geojson.py` (add constants + `validate_point_properties`, call it from `minimize`, change `minimize`'s return value and the `__main__` block)
+
+- Modify: `data/prepare_geojson.py`
+  (add constants + `validate_point_properties`, call it from `minimize`,
+  change `minimize`'s return value and the `__main__` block)
 - Modify: `data/test/test_prepare_geojson.py` (append tests)
 
 **Interfaces:**
+
 - Consumes: Task 1's root-runnable pytest setup.
 - Produces:
-  - `prepare_geojson.PROBLEM_ATTRIBUTES: tuple[str, ...]` — `("dismount", "nocargo", "warning", "speed100")`
+  - `prepare_geojson.PROBLEM_ATTRIBUTES: tuple[str, ...]` —
+    `("dismount", "nocargo", "warning", "speed100")`
   - `prepare_geojson.VALID_PRIORITIES: tuple[str, ...]` — `("0", "1", "2")`
-  - `prepare_geojson.validate_point_properties(feature: dict) -> list[str]` — human-readable problem descriptions, empty when valid
-  - `prepare_geojson.minimize(infile, outfile) -> int` — now returns the number of invalid Point features (was `None`)
-
+  - `prepare_geojson.validate_point_properties(feature: dict) -> list[str]` —
+    human-readable problem descriptions, empty when valid
+  - `prepare_geojson.minimize(infile, outfile) -> int` —
+    now returns the number of invalid Point features (was `None`)
 - [ ] **Step 1: Write the failing tests**
 
 Append to `data/test/test_prepare_geojson.py`:
@@ -220,7 +270,8 @@ def test_several_problems_are_all_reported():
 
 Run: `cd /home/evod/projects/radlkarte && pytest -v -k "point or priority or problem"`
 
-Expected: FAIL with `AttributeError: module 'prepare_geojson' has no attribute 'validate_point_properties'`.
+Expected: FAIL with
+`AttributeError: module 'prepare_geojson' has no attribute 'validate_point_properties'`.
 
 - [ ] **Step 3: Implement the validation function**
 
@@ -270,14 +321,14 @@ def validate_point_properties(feature):
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd /home/evod/projects/radlkarte && pytest -v`
-Expected: PASS, `10 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest -v` Expected: PASS, `10 passed`.
 
 - [ ] **Step 5: Call the validation from `minimize` and report via the exit code**
 
 Three edits in `data/prepare_geojson.py`.
 
-First, both early returns in `minimize` must return a count. Change:
+First, both early returns in `minimize` must return a count.
+Change:
 
 ```python
     except json.JSONDecodeError:
@@ -295,7 +346,8 @@ to `return 0`, and likewise:
 
 to `return 0`.
 
-Second, insert the validation pass after `set_new_ids(bad_features, max_id + 1)` — after ids are final, so the log messages identify features usefully:
+Second, insert the validation pass after `set_new_ids(bad_features, max_id + 1)` —
+after ids are final, so the log messages identify features usefully:
 
 ```python
     invalid_count = 0
@@ -312,7 +364,8 @@ Second, insert the validation pass after `set_new_ids(bad_features, max_id + 1)`
             )
 ```
 
-Third, add `return invalid_count` as the last line of `minimize`, after the closing `logging.info(...)` call.
+Third, add `return invalid_count` as the last line of `minimize`,
+after the closing `logging.info(...)` call.
 
 - [ ] **Step 6: Make the CLI exit non-zero when a file has invalid points**
 
@@ -335,7 +388,8 @@ if __name__ == "__main__":
         print("Usage: one or more geojson files to be minimized in-place as arguments")
 ```
 
-The file is still written; the exit code only reports. A mapper mid-edit must not lose their minified output because one point is wrong.
+The file is still written; the exit code only reports.
+A mapper mid-edit must not lose their minified output because one point is wrong.
 
 - [ ] **Step 7: Add a test for the return value and run the suite**
 
@@ -355,16 +409,21 @@ def test_minimize_returns_invalid_point_count(tmp_path):
     assert prepare_geojson.minimize(source, tmp_path / "out.geojson") == 1
 ```
 
-Run: `cd /home/evod/projects/radlkarte && pytest -v`
-Expected: PASS, `11 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest -v` Expected: PASS, `11 passed`.
 
 - [ ] **Step 8: Check the real data and record what it reports**
 
-Run: `cd /home/evod/projects/radlkarte && python3 data/prepare_geojson.py data/radlkarte-wien.geojson; echo "exit=$?"`
+Run:
+`cd /home/evod/projects/radlkarte && python3 data/prepare_geojson.py data/radlkarte-wien.geojson; echo "exit=$?"`
 
-Expected: the file is rewritten, and warnings appear for any Point that lacks a problem attribute. `git diff --stat data/radlkarte-wien.geojson` should show **no change** — the file is already minified and validation does not mutate. If the diff is non-empty, stop and investigate before committing; something other than validation changed.
+Expected: the file is rewritten, and warnings appear for any Point that lacks a problem attribute.
+`git diff --stat data/radlkarte-wien.geojson` should show **no change** —
+the file is already minified and validation does not mutate.
+If the diff is non-empty, stop and investigate before committing;
+something other than validation changed.
 
-Note the exit code and warning count in the commit message — this is the first measurement of how much data the maintainers need to review.
+Note the exit code and warning count in the commit message —
+this is the first measurement of how much data the maintainers need to review.
 
 - [ ] **Step 9: Commit**
 
@@ -379,21 +438,23 @@ git commit -m "feat: validate problem-point attributes in prepare_geojson"
 
 ### Task 3: MapCSS and README for point priority and `speed100`
 
-JOSM styling cannot be unit-tested, so this task's gate is a manual check in JOSM. Do not skip it — a MapCSS rule that JOSM silently ignores looks identical to one that works.
+JOSM styling cannot be unit-tested, so this task's gate is a manual check in JOSM.
+Do not skip it — a MapCSS rule that JOSM silently ignores looks identical to one that works.
 
 **Files:**
+
 - Modify: `data/josm-radlkarte-style.mapcss` (header comment + new rules at the end)
 - Modify: `README.md:33` and `README.md:47-49` (attribute reference)
 
 **Interfaces:**
+
 - Consumes: `PROBLEM_ATTRIBUTES` vocabulary from Task 2.
 - Produces: nothing other code depends on.
-
 - [ ] **Step 1: Update the style file header comment**
 
 Replace lines 1-6 of `data/josm-radlkarte-style.mapcss`:
 
-```
+```text
 /**
  * radlkarte way attributes:
  * priority=0|1|2 (mandatory)
@@ -412,7 +473,7 @@ Replace lines 1-6 of `data/josm-radlkarte-style.mapcss`:
 
 Append to `data/josm-radlkarte-style.mapcss`:
 
-```
+```text
 node[speed100=yes] {
     icon-image: "presets/vehicle/restriction/maxspeed.svg";
     text: auto;
@@ -423,7 +484,7 @@ node[speed100=yes] {
 
 Append to `data/josm-radlkarte-style.mapcss`:
 
-```
+```text
 /* problem point prominence: 0=most prominent, 1=medium, 2=least */
 node[priority=0] {
     icon-width: 24;
@@ -449,18 +510,30 @@ node[speed100=yes][!priority] {
 
 - [ ] **Step 4: Verify in JOSM — the actual gate for this task**
 
-Open `data/radlkarte-rendertest.geojson` and `data/radlkarte-wien.geojson` in JOSM with this MapCSS active, then check all four of these:
+Open `data/radlkarte-rendertest.geojson`
+and `data/radlkarte-wien.geojson` in JOSM with this MapCSS active, then check all four of these:
 
-1. **No MapCSS errors.** JOSM reports style errors in its status bar and in `Preferences → Map Paint Styles`. A red badge there means a property name is wrong — fix it before continuing.
-2. **`maxspeed.svg` resolves.** If the icon is missing, JOSM draws a placeholder. Pick a real path from `Preferences → Map Paint Styles → <style> → Edit` icon browser, or use any other existing restriction icon, and update Step 2's rule.
-3. **Priority sizing is visible.** Add `priority=0` and `priority=2` to two test points and confirm they differ in size. If `icon-width` has no effect, use `icon-height` alongside it.
-4. **The yellow review ring is visible on points without `priority`.** If JOSM draws the symbol *instead of* the icon rather than behind it, drop `symbol-shape` and use `text: "priority fehlt";` on those selectors instead — less pretty, equally findable.
+1. **No MapCSS errors.**
+   JOSM reports style errors in its status bar and in `Preferences → Map Paint Styles`.
+   A red badge there means a property name is wrong — fix it before continuing.
+2. **`maxspeed.svg` resolves.**
+   If the icon is missing, JOSM draws a placeholder.
+   Pick a real path from `Preferences → Map Paint Styles → <style> → Edit` icon browser,
+   or use any other existing restriction icon, and update Step 2's rule.
+3. **Priority sizing is visible.**
+   Add `priority=0` and `priority=2` to two test points and confirm they differ in size.
+   If `icon-width` has no effect, use `icon-height` alongside it.
+4. **The yellow review ring is visible on points without `priority`.**
+   If JOSM draws the symbol *instead of* the icon rather than behind it,
+   drop `symbol-shape` and use `text: "priority fehlt";` on those selectors instead — less pretty,
+   equally findable.
 
 Record which of the four needed adjustment in the commit message.
 
 - [ ] **Step 5: Update the README attribute reference**
 
-In `README.md`, in the point-attribute list that currently ends at line 49, add after the `warning` entry:
+In `README.md`, in the point-attribute list that currently ends at line 49,
+add after the `warning` entry:
 
 ```markdown
 - `speed100`=`yes`: Freilandstraße with a 100 km/h speed limit and no separate cycling infrastructure
@@ -479,21 +552,25 @@ git commit -m "feat: JOSM feedback for problem point priority and speed100"
 
 ### Task 4: `merge_pois.py` — element conversion primitives
 
-Start `merge_pois.py` with the three smallest pure functions. Everything later builds on them.
+Start `merge_pois.py` with the three smallest pure functions.
+Everything later builds on them.
 
 **Files:**
+
 - Create: `data/merge_pois.py`
 - Create: `data/test/test_merge_pois.py`
 
 **Interfaces:**
+
 - Consumes: Task 1's pytest setup.
 - Produces:
-  - `merge_pois.OSM_POI_TYPES: tuple[str, ...]` — `("bicycleShop", "bicycleRepairStation", "bicyclePump", "bicycleTubeVending", "drinkingWater")`
+  - `merge_pois.OSM_POI_TYPES: tuple[str, ...]` —
+    `("bicycleShop", "bicycleRepairStation", "bicyclePump", "bicycleTubeVending", "drinkingWater")`
   - `merge_pois.BLOCKED_ACCESS: tuple[str, ...]` — `("no", "private", "permit")`
   - `merge_pois.osm_key(element: dict) -> str` — e.g. `"node/123"`
-  - `merge_pois.element_coordinates(element: dict) -> list[float] | None` — `[lon, lat]` rounded to 5 decimals
+  - `merge_pois.element_coordinates(element: dict) -> list[float] | None` —
+    `[lon, lat]` rounded to 5 decimals
   - `merge_pois.is_accessible(element: dict) -> bool`
-
 - [ ] **Step 1: Write the failing tests**
 
 Create `data/test/test_merge_pois.py`:
@@ -556,8 +633,8 @@ def test_restricted_access_values_are_not_accessible():
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'merge_pois'`.
+Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v` Expected: FAIL —
+`ModuleNotFoundError: No module named 'merge_pois'`.
 
 - [ ] **Step 3: Implement the primitives**
 
@@ -634,8 +711,8 @@ def is_accessible(element):
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v`
-Expected: PASS, `9 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v` Expected: PASS,
+`9 passed`.
 
 - [ ] **Step 5: Commit**
 
@@ -649,16 +726,20 @@ git commit -m "feat: add merge_pois element conversion primitives"
 
 ### Task 5: Deduplicate elements across overlapping regions
 
-This is the failure the spec singles out as most likely to go unnoticed: duplicates render as plausible-looking extra markers. It is invisible today only because one region loads at a time.
+This is the failure the spec singles out as most likely to go unnoticed:
+duplicates render as plausible-looking extra markers.
+It is invisible today only because one region loads at a time.
 
 **Files:**
+
 - Modify: `data/merge_pois.py` (add `deduplicate_by_osm_key`)
 - Modify: `data/test/test_merge_pois.py` (append tests)
 
 **Interfaces:**
-- Consumes: `merge_pois.osm_key`.
-- Produces: `merge_pois.deduplicate_by_osm_key(elements: list[dict]) -> list[dict]` — first occurrence of each OSM key wins, input order preserved.
 
+- Consumes: `merge_pois.osm_key`.
+- Produces: `merge_pois.deduplicate_by_osm_key(elements: list[dict]) -> list[dict]` —
+  first occurrence of each OSM key wins, input order preserved.
 - [ ] **Step 1: Write the failing tests**
 
 Append to `data/test/test_merge_pois.py`:
@@ -727,8 +808,8 @@ def deduplicate_by_osm_key(elements):
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v`
-Expected: PASS, `13 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v` Expected: PASS,
+`13 passed`.
 
 - [ ] **Step 5: Commit**
 
@@ -742,20 +823,26 @@ git commit -m "feat: deduplicate POIs across overlapping region bounding boxes"
 
 ### Task 6: Flatten the OSM tag soup into popup properties
 
-Ports `extractAddressFromTagSoup`, `extractWebsiteFromTagSoup` and `extractDateFromOverpassResponse` from `radlkarte.js:507-560` to build time.
+Ports `extractAddressFromTagSoup`,
+`extractWebsiteFromTagSoup` and `extractDateFromOverpassResponse` from `radlkarte.js:507-560` to
+build time.
 
 **Files:**
+
 - Modify: `data/merge_pois.py`
 - Modify: `data/test/test_merge_pois.py`
 
 **Interfaces:**
+
 - Consumes: `merge_pois.osm_key`.
 - Produces:
   - `merge_pois.format_address(tags: dict) -> str | None`
   - `merge_pois.normalize_website(tags: dict) -> str | None`
   - `merge_pois.parse_data_date(overpass_json: dict) -> str | None` — `"YYYY-MM-DD"`
-  - `merge_pois.extract_properties(element: dict, data_date: str | None) -> dict` — always contains `osmType` and `osmId`; contains `dataDate`, `name`, `address`, `website`, `openingHours`, `phone`, `operator` only when present. **The frontend plan consumes exactly these keys.**
-
+  - `merge_pois.extract_properties(element: dict, data_date: str | None) -> dict` —
+    always contains `osmType` and `osmId`; contains `dataDate`, `name`, `address`, `website`,
+    `openingHours`, `phone`, `operator` only when present.
+    **The frontend plan consumes exactly these keys.**
 - [ ] **Step 1: Write the failing tests**
 
 Append to `data/test/test_merge_pois.py`:
@@ -853,7 +940,8 @@ def test_opening_hours_is_kept_raw():
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v -k "address or website or data_date or extract or opening"`
+Run:
+`cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v -k "address or website or data_date or extract or opening"`
 Expected: FAIL — `AttributeError: module 'merge_pois' has no attribute 'format_address'`.
 
 - [ ] **Step 3: Implement the extraction functions**
@@ -938,8 +1026,8 @@ def extract_properties(element, data_date):
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v`
-Expected: PASS, `27 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v` Expected: PASS,
+`27 passed`.
 
 - [ ] **Step 5: Commit**
 
@@ -953,19 +1041,30 @@ git commit -m "feat: flatten OSM tag soup into popup properties at build time"
 
 ### Task 7: Merge transit stations with their line references
 
-Transit is the one type whose four Overpass queries collapse into a single layer, and the one that cannot use OSM-id deduplication. The `convert` statements in the `subwayLines`/`railwayLines` queries emit one synthetic element per (route, stop) pair, so ids repeat by design. Ports `clearAndLoadTransit` and `loadStationName2Line2Colour` from `radlkarte.js:369-427`.
+Transit is the one type whose four Overpass queries collapse into a single layer,
+and the one that cannot use OSM-id deduplication.
+The `convert` statements in the `subwayLines`/`railwayLines` queries emit one synthetic element per
+(route, stop) pair, so ids repeat by design.
+Ports `clearAndLoadTransit` and `loadStationName2Line2Colour` from `radlkarte.js:369-427`.
 
 **Files:**
+
 - Modify: `data/merge_pois.py`
 - Modify: `data/test/test_merge_pois.py`
 
 **Interfaces:**
+
 - Consumes: `element_coordinates`, `extract_properties`, `osm_key`.
 - Produces:
-  - `merge_pois.TRANSIT_SOURCES: tuple[tuple[str, str], ...]` — `(("subway", "subwayLines"), ("railway", "railwayLines"))`
-  - `merge_pois.index_lines_by_station(overpass_json: dict) -> dict[str, dict[str, str | None]]` — station name → `{line ref: colour}`
-  - `merge_pois.build_transit_features(stations_json: dict, lines_index: dict, transit_type: str, data_date: str | None, seen_names: set) -> list[dict]` — mutates `seen_names`, so subway and railway share one dedup set as they do today. Features carry `transitType` plus an optional `lines` list of `{"ref", "colour"}` sorted by `ref`. **The frontend plan reads `transitType` and `lines`.**
-
+  - `merge_pois.TRANSIT_SOURCES: tuple[tuple[str, str], ...]` —
+    `(("subway", "subwayLines"), ("railway", "railwayLines"))`
+  - `merge_pois.index_lines_by_station(overpass_json: dict) -> dict[str, dict[str, str | None]]` —
+    station name → `{line ref: colour}`
+  - `merge_pois.build_transit_features(stations_json: dict, lines_index: dict, transit_type: str, data_date: str | None, seen_names: set) -> list[dict]`
+    — mutates `seen_names`, so subway and railway share one dedup set as they do today.
+    Features carry `transitType` plus an optional `lines` list of `{"ref", "colour"}` sorted by
+    `ref`.
+    **The frontend plan reads `transitType` and `lines`.**
 - [ ] **Step 1: Write the failing tests**
 
 Append to `data/test/test_merge_pois.py`:
@@ -1059,7 +1158,8 @@ def test_transit_skips_stations_with_unusable_coordinates():
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v -k "index_lines or transit"`
+Run:
+`cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v -k "index_lines or transit"`
 Expected: FAIL — `AttributeError: module 'merge_pois' has no attribute 'index_lines_by_station'`.
 
 - [ ] **Step 3: Implement the transit merge**
@@ -1133,8 +1233,8 @@ def build_transit_features(
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v`
-Expected: PASS, `36 passed`.
+Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v` Expected: PASS,
+`36 passed`.
 
 - [ ] **Step 5: Commit**
 
@@ -1151,6 +1251,7 @@ git commit -m "feat: merge transit stations with their line references"
 Wire the pure functions into something runnable.
 
 **Files:**
+
 - Modify: `data/merge_pois.py`
 - Modify: `data/test/test_merge_pois.py`
 - Modify: `package.json` (scripts)
@@ -1158,17 +1259,22 @@ Wire the pure functions into something runnable.
 - Modify: `AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: everything from Tasks 4-7.
 - Produces:
-  - `merge_pois.merge_basic_poi_type(overpass_dir: Path, poi_type: str) -> dict` — a GeoJSON FeatureCollection
+  - `merge_pois.merge_basic_poi_type(overpass_dir: Path, poi_type: str) -> dict` —
+    a GeoJSON FeatureCollection
   - `merge_pois.merge_transit(overpass_dir: Path) -> dict`
   - `merge_pois.write_feature_collection(out_dir: Path, name: str, collection: dict) -> Path`
   - `merge_pois.main(overpass_dir: Path, out_dir: Path) -> None`
-  - Output contract for the frontend plan: `data/poi/transit.geojson` plus one file per entry in `OSM_POI_TYPES`, e.g. `data/poi/bicycleShop.geojson`.
-
+  - Output contract for the frontend plan:
+    `data/poi/transit.geojson` plus one file per entry in `OSM_POI_TYPES`,
+    e.g. `data/poi/bicycleShop.geojson`.
 - [ ] **Step 1: Write the failing tests**
 
-First add `import json` to the imports at the **top** of `data/test/test_merge_pois.py`, above `import merge_pois`. Then append:
+First add `import json` to the imports at the **top** of `data/test/test_merge_pois.py`,
+above `import merge_pois`.
+Then append:
 
 ```python
 def write_overpass(directory, filename, elements, timestamp="2026-08-01T20:14:37Z"):
@@ -1260,7 +1366,8 @@ def test_main_writes_one_file_per_poi_type(tmp_path):
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v -k "merge_basic or merge_transit or write_feature or main_writes"`
+Run:
+`cd /home/evod/projects/radlkarte && pytest data/test/test_merge_pois.py -v -k "merge_basic or merge_transit or write_feature or main_writes"`
 Expected: FAIL — `AttributeError: module 'merge_pois' has no attribute 'merge_basic_poi_type'`.
 
 - [ ] **Step 3: Implement the merge, write and CLI layer**
@@ -1382,8 +1489,8 @@ if __name__ == "__main__":
 
 - [ ] **Step 4: Run the full suite to verify it passes**
 
-Run: `cd /home/evod/projects/radlkarte && pytest -v`
-Expected: PASS, `60 passed` — 14 in `test_prepare_geojson.py` and 46 in `test_merge_pois.py`.
+Run: `cd /home/evod/projects/radlkarte && pytest -v` Expected: PASS, `60 passed` —
+14 in `test_prepare_geojson.py` and 46 in `test_merge_pois.py`.
 (Was written as 57/11 before Task 2's validation rule changed and added three tests.)
 
 - [ ] **Step 5: Make the script executable and wire it up**
@@ -1401,7 +1508,7 @@ In `package.json`, add to `scripts` immediately after the `"pois"` entry:
 
 In `.gitignore`, add below the existing `/data/osm-overpass` line:
 
-```
+```text
 /data/poi
 ```
 
@@ -1418,10 +1525,11 @@ In `AGENTS.md`, in the POI paragraph, replace the sentence describing source 1 w
 
 - [ ] **Step 6: Verify the CLI's argument handling and failure path**
 
-Run: `cd /home/evod/projects/radlkarte && python3 data/merge_pois.py --help`
-Expected: usage text listing the `in` and `out` positional arguments.
+Run: `cd /home/evod/projects/radlkarte && python3 data/merge_pois.py --help` Expected:
+usage text listing the `in` and `out` positional arguments.
 
-Run: `cd /home/evod/projects/radlkarte && python3 data/merge_pois.py data/does-not-exist data/poi; echo "exit=$?"`
+Run:
+`cd /home/evod/projects/radlkarte && python3 data/merge_pois.py data/does-not-exist data/poi; echo "exit=$?"`
 Expected: an error log mentioning `download_pois_from_osm.py`, and `exit=1`.
 
 - [ ] **Step 7: Commit**
@@ -1436,16 +1544,21 @@ git commit -m "feat: add merge_pois CLI writing per-type POI GeoJSON"
 
 ### Task 9: Verify against real Overpass data
 
-The unit tests use synthetic fixtures. The deduplication claim — that regions genuinely overlap and produce duplicates — has to be confirmed against real downloads, because it is the reason this whole script exists.
+The unit tests use synthetic fixtures.
+The deduplication claim — that regions genuinely overlap and produce duplicates —
+has to be confirmed against real downloads, because it is the reason this whole script exists.
 
-`data/osm-overpass/` is gitignored and empty in a fresh checkout, so this task downloads a little real data. Use one cheap query and two regions that the spec says overlap around Vienna.
+`data/osm-overpass/` is gitignored and empty in a fresh checkout,
+so this task downloads a little real data.
+Use one cheap query and two regions that the spec says overlap around Vienna.
 
-**Files:** none modified. This task produces a measurement and, if it fails, a bug report.
+**Files:** none modified.
+This task produces a measurement and, if it fails, a bug report.
 
 **Interfaces:**
+
 - Consumes: the complete `merge_pois.py`.
 - Produces: confirmation that dedup fires on real data, plus recorded counts.
-
 - [ ] **Step 1: Download two overlapping regions for one POI type**
 
 ```bash
@@ -1454,7 +1567,8 @@ npm run pois -- --only-region wien --only-query drinkingWater
 npm run pois -- --only-region bruckleitha --only-query drinkingWater
 ```
 
-Expected: two files in `data/osm-overpass/`. If Overpass rate-limits, wait and retry — do not work around it by faking data.
+Expected: two files in `data/osm-overpass/`.
+If Overpass rate-limits, wait and retry — do not work around it by faking data.
 
 - [ ] **Step 2: Count raw elements versus merged features**
 
@@ -1476,9 +1590,14 @@ print('merged:', len(json.load(open('data/poi/drinkingWater.geojson'))['features
 "
 ```
 
-Expected: `merged` is **lower** than `raw total`. The difference is duplicates in the Vienna overlap plus any POIs dropped for `access` or bad coordinates.
+Expected: `merged` is **lower** than `raw total`.
+The difference is duplicates in the Vienna overlap plus any POIs dropped for `access`
+or bad coordinates.
 
-If merged equals raw total, either the two bboxes do not actually overlap for this POI type — try `bicycleShop` instead, which is denser — or dedup is broken. Confirm which before moving on: the spec's claim that bruckleitha/wien/noe-suedost overlap is the premise of Task 5.
+If merged equals raw total, either the two bboxes do not actually overlap for this POI type —
+try `bicycleShop` instead, which is denser — or dedup is broken.
+Confirm which before moving on:
+the spec's claim that bruckleitha/wien/noe-suedost overlap is the premise of Task 5.
 
 - [ ] **Step 3: Inspect one feature and check the output contract**
 
@@ -1493,7 +1612,8 @@ print('with openingHours:', sum('openingHours' in f['properties'] for f in featu
 "
 ```
 
-Confirm: `geometry.coordinates` is `[lon, lat]` with at most 5 decimals, `properties` has `osmType`/`osmId`/`dataDate`, and no `tags` key leaked through.
+Confirm: `geometry.coordinates` is `[lon, lat]` with at most 5 decimals,
+`properties` has `osmType`/`osmId`/`dataDate`, and no `tags` key leaked through.
 
 - [ ] **Step 4: Confirm the output is byte-stable across runs**
 
@@ -1504,18 +1624,30 @@ npm run pois:merge
 sha256sum data/poi/drinkingWater.geojson
 ```
 
-Expected: identical hashes. A difference means non-deterministic ordering — fix the sort before this pipeline reaches cron, where it would produce pointless cache churn.
+Expected: identical hashes.
+A difference means non-deterministic ordering — fix the sort before this pipeline reaches cron,
+where it would produce pointless cache churn.
 
 - [ ] **Step 5: Record the outcome**
 
-No commit — nothing changed. Report to the reviewer: raw versus merged counts, the duplicate count, and whether the hashes matched. If Step 2 showed no duplicates, that is a finding to escalate, not a pass.
+No commit — nothing changed.
+Report to the reviewer: raw versus merged counts, the duplicate count,
+and whether the hashes matched.
+If Step 2 showed no duplicates, that is a finding to escalate, not a pass.
 
 ---
 
 ## Handover to the next plans
 
-- **Frontend plan** consumes: `data/poi/<type>.geojson` for `transit` + the five `OSM_POI_TYPES`; feature properties `osmType`, `osmId`, `dataDate`, `name`, `address`, `website`, `openingHours`, `phone`, `operator`, and for transit `transitType` + `lines[{ref, colour}]`. It must:
+- **Frontend plan** consumes: `data/poi/<type>.geojson` for `transit` + the five `OSM_POI_TYPES`;
+  feature properties `osmType`, `osmId`, `dataDate`, `name`, `address`, `website`, `openingHours`,
+  `phone`, `operator`, and for transit `transitType` + `lines[{ref, colour}]`.
+  It must:
   - default a Point's missing `priority` to 1;
-  - append `;PH off` to a `bicycleShop`'s `openingHours` when it contains no `PH` rule, before evaluating — that hack lives in `radlkarte.js:465-468` today and deliberately stays client-side;
-  - tolerate `lines[].colour` being `null` (mapped routes sometimes lack `colour`; today the browser renders `background-color:undefined`).
-- **Deployment plan** consumes: `merge_pois.py` runs from the deployed copy under server cron, after `download_pois_from_osm.py`, writing into the directory Apache serves via `Alias /data/poi`.
+  - append `;PH off` to a `bicycleShop`'s `openingHours` when it contains no `PH` rule,
+    before evaluating — that hack lives in `radlkarte.js:465-468` today
+    and deliberately stays client-side;
+  - tolerate `lines[].colour` being `null`
+    (mapped routes sometimes lack `colour`; today the browser renders `background-color:undefined`).
+- **Deployment plan** consumes: `merge_pois.py` runs from the deployed copy under server cron,
+  after `download_pois_from_osm.py`, writing into the directory Apache serves via `Alias /data/poi`.

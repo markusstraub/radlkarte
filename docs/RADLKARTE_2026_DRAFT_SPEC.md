@@ -4,8 +4,8 @@
 
 ### Radlkarte website
 
-See the definition of "Features" in [README.md](../README.md) and the route data in
-[mapping.md](mapping.md)
+See the definition of "Features" in [README.md](../README.md)
+and the route data in [mapping.md](mapping.md)
 
 - Route network with color representing `stress` and line width representing `priority`
   - dashed style for `unpaved=yes`
