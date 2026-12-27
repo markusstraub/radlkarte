@@ -72,19 +72,17 @@ def test_note_and_fixme_are_allowed_on_points_and_ways():
 
 
 def test_description_without_a_type_is_reported():
-    expected = ["description without a type (dismount, nocargo, warning, speed100, swimming)"]
-    assert prepare_network.validate_point_properties(point(description="Engstelle")) == expected
-    assert (
-        prepare_network.validate_point_properties(point(description="Engstelle", warning="no"))
-        == expected
-    )
+    assert prepare_network.validate_point_properties(point(description="Engstelle")) == [
+        "description without a type (dismount, nocargo, warning, speed100, swimming)"
+    ]
 
 
 def test_description_with_an_invalid_type_value_is_reported_only_once():
-    feature = point(description="Engstelle", warning="true")
-    assert prepare_network.validate_point_properties(feature) == [
-        "warning=true (only 'yes' is allowed)"
-    ]
+    for value in ("true", "no"):
+        feature = point(description="Engstelle", warning=value)
+        assert prepare_network.validate_point_properties(feature) == [
+            f"warning={value} (only 'yes' is allowed)"
+        ]
 
 
 def test_problem_attribute_with_wrong_value_is_reported():
@@ -275,32 +273,21 @@ def test_cli_warns_about_redundant_flags_but_succeeds(tmp_path):
     ]
 
 
-def test_point_attributes_with_value_no_are_not_errors():
+def test_point_types_with_value_no_are_errors():
+    """Unlike the optional way flags, which tolerate a redundant 'no'."""
     feature = point(dismount="no", nocargo="no", warning="no", speed100="no", swimming="no")
-    assert prepare_network.validate_point_properties(feature) == []
+    assert prepare_network.validate_point_properties(feature) == [
+        "dismount=no (only 'yes' is allowed)",
+        "nocargo=no (only 'yes' is allowed)",
+        "warning=no (only 'yes' is allowed)",
+        "speed100=no (only 'yes' is allowed)",
+        "swimming=no (only 'yes' is allowed)",
+    ]
 
 
-def test_point_priority_no_is_still_an_error():
+def test_point_priority_no_is_an_error():
     problems = prepare_network.validate_point_properties(point(warning="yes", priority="no"))
     assert problems == ["priority=no (allowed: 0, 1, 2)"]
-
-
-def test_cli_warns_about_redundant_point_attributes_but_succeeds(tmp_path):
-    source = tmp_path / "input.geojson"
-    write_network(source, located(point(dismount="no", swimming="no", nocargo="yes", priority="1"), 12))
-
-    result = subprocess.run(
-        [sys.executable, prepare_network.__file__, str(source)],
-        capture_output=True,
-        text=True,
-    )
-
-    assert result.returncode == 0
-    warnings = [line for line in result.stderr.splitlines() if " - WARNING - " in line]
-    assert [line.split(" - WARNING - ")[1] for line in warnings] == [
-        f"{source}: point id 12: dismount=no is redundant, omit it instead",
-        f"{source}: point id 12: swimming=no is redundant, omit it instead",
-    ]
 
 
 def test_way_hidden_with_disabled_priority_may_miss_the_mandatory_pair():

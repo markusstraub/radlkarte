@@ -95,17 +95,17 @@ node[priority=2] {
  * attributes and must not be marked.
  * --------------------------------------------------------------------------- */
 
-/* a recognised point attribute carrying a value the validator rejects. The value
-   "no" is redundant but harmless, see the warnings below. Also a description
+/* a recognised point attribute carrying a value the validator rejects. The types
+   must be "yes" or absent, even "no" is an error. Also a description
    without a type, and any attribute radlkarte does not know. The latter means that
    nearly all tagged nodes of plain OSM data are marked while this style is active.
    Also points without any attributes. Nodes that merely make up a way are fine, they
    are neither unconnected nor do they have an id. */
-node[dismount][dismount!=yes][dismount!=no]::rk_error,
-node[nocargo][nocargo!=yes][nocargo!=no]::rk_error,
-node[warning][warning!=yes][warning!=no]::rk_error,
-node[speed100][speed100!=yes][speed100!=no]::rk_error,
-node[swimming][swimming!=yes][swimming!=no]::rk_error,
+node[dismount][dismount!=yes]::rk_error,
+node[nocargo][nocargo!=yes]::rk_error,
+node[warning][warning!=yes]::rk_error,
+node[speed100][speed100!=yes]::rk_error,
+node[swimming][swimming!=yes]::rk_error,
 node[priority][priority!=0][priority!=1][priority!=2]::rk_error,
 node[description][dismount!=yes][nocargo!=yes][warning!=yes][speed100!=yes][swimming!=yes]::rk_error,
 node[/^(?!(dismount|nocargo|warning|speed100|swimming|priority|description|note|fixme|id)$)/]::rk_error,
@@ -178,7 +178,7 @@ way[prop("rk_error", "default")]::rk_error {
 
 /* ---------------------------------------------------------------------------
  * Warning visualisation. Yellow means "valid, but have a look": a fixme, a redundant
- * "no", a point without an explicit priority, or a way hidden on purpose with
+ * "no" on a way, a point without an explicit priority, or a way hidden on purpose with
  * disabled:priority.
  *
  * Drawn on its own subpart: JOSM creates one style element per subpart, so a symbol on
@@ -186,11 +186,6 @@ way[prop("rk_error", "default")]::rk_error {
  * --------------------------------------------------------------------------- */
 
 node[fixme]::rk_warning,
-node[dismount=no]::rk_warning,
-node[nocargo=no]::rk_warning,
-node[warning=no]::rk_warning,
-node[speed100=no]::rk_warning,
-node[swimming=no]::rk_warning,
 node[dismount=yes][!priority]::rk_warning,
 node[nocargo=yes][!priority]::rk_warning,
 node[warning=yes][!priority]::rk_warning,

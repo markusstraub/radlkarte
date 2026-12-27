@@ -381,8 +381,7 @@ When the attribute is absent the default is 1 (medium prominency).
 `note` and `fixme` are allowed on points and ways with any value.
 They are remarks for maintainers and must not be shown on the website.
 
-An explicit `no` on one of the five types is redundant but harmless,
-so it causes a warning instead of an error.
+The five types must be `yes` or absent; an explicit `no` is an error too.
 
 An earlier version only checked the values of known attributes, to keep existing leftovers quiet.
 The strict rule was chosen deliberately on 2026-12-25: it reports about 330 existing points,
@@ -406,7 +405,7 @@ A way carrying any of `priority`, `stress`, `oneway`,
 `steep` or `unpaved` must have both `priority` and `stress`, each `0`, `1` or `2`;
 without them the segment does not render.
 The three optional flags must be `yes` or absent.
-As for points, an explicit `no` only causes a warning.
+Unlike for points, an explicit `no` only causes a warning.
 Ways without any attributes are errors.
 Any attribute other than these five, `disabled:priority`, `boundary`, `note`,
 `fixme` and the generated `id` is an error, also on ways that are no routes.
@@ -627,7 +626,7 @@ Acceptance checks:
 with emphasis on deduplication across overlapping bounding boxes —
 the failure most likely to go unnoticed, since duplicates render as plausible-looking extra markers.
 Also the point and way attribute validation in `prepare_network.py`,
-including the warnings about redundant `no` values and the exit code.
+including the warnings about redundant `no` values on ways and the exit code.
 
 **Vitest** for pure TypeScript logic: hash parse/serialise including the legacy region redirect,
 region derivation from map center, Photon result normalisation and deduplication,

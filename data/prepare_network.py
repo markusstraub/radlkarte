@@ -56,9 +56,9 @@ def check_unknown(properties, known):
 
 
 def check_flag(properties, key):
-    """Like check_value for a flag that is either 'yes' or absent.
+    """Like check_value for a way flag that is either 'yes' or absent.
 
-    An explicit 'no' is tolerated, see find_common_warnings().
+    An explicit 'no' is tolerated, see find_way_warnings().
     """
     if properties.get(key) == "no":
         return []
@@ -73,6 +73,7 @@ def validate_point_properties(feature):
 
     There must be at least one attribute (besides the generated id), all attributes
     must be known and have valid values, and a description needs a type.
+    The types must be 'yes' or absent, an explicit 'no' is an error.
 
     'priority' is optional: an absent priority means the point has not been
     reviewed yet and the frontend renders it with medium prominence. It is
@@ -87,12 +88,10 @@ def validate_point_properties(feature):
     problems = []
 
     for key in POINT_TYPES:
-        problems += check_flag(properties, key)
+        problems += check_value(properties, key, ("yes",))
     problems += check_value(properties, "priority", VALID_PRIORITIES)
 
-    if "description" in properties and all(
-        properties.get(key, "no") == "no" for key in POINT_TYPES
-    ):
+    if "description" in properties and not any(key in properties for key in POINT_TYPES):
         problems.append("description without a type ({})".format(", ".join(POINT_TYPES)))
 
     return problems + check_unknown(properties, KNOWN_POINT_ATTRIBUTES)
@@ -108,7 +107,7 @@ def validate_way_properties(feature):
 
     'priority' and 'stress' are both mandatory, without them the map can not draw
     the segment. The optional flags are only ever read as 'yes'. An
-    explicit 'no' is tolerated, see find_common_warnings().
+    explicit 'no' is tolerated, see find_way_warnings().
 
     A way hidden with disabled:priority may miss the mandatory attributes.
 
@@ -155,24 +154,17 @@ def validate_way_properties(feature):
     return problems + unknown
 
 
-def find_common_warnings(properties, flags):
-    """:returns a list of descriptions of flags explicitly set to 'no' and fixmes"""
-    warnings = [
-        "{}=no is redundant, omit it instead".format(flag)
-        for flag in flags
-        if properties.get(flag) == "no"
-    ]
-    if "fixme" in properties:
-        warnings.append("fixme={}".format(properties["fixme"]))
-    return warnings
-
-
-def find_point_warnings(properties):
-    return find_common_warnings(properties, POINT_TYPES)
+def find_fixme_warnings(properties):
+    return ["fixme={}".format(properties["fixme"])] if "fixme" in properties else []
 
 
 def find_way_warnings(properties):
-    warnings = find_common_warnings(properties, OPTIONAL_WAY_FLAGS)
+    warnings = [
+        "{}=no is redundant, omit it instead".format(flag)
+        for flag in OPTIONAL_WAY_FLAGS
+        if properties.get(flag) == "no"
+    ]
+    warnings += find_fixme_warnings(properties)
     if is_hidden_way(properties):
         warnings.append("hidden from the map by disabled:priority")
     return warnings
@@ -190,7 +182,7 @@ def lacks_priority(feature):
 
 # geometry type -> (name used in messages, function finding errors, function finding warnings)
 VALIDATORS = {
-    "Point": ("point", validate_point_properties, find_point_warnings),
+    "Point": ("point", validate_point_properties, find_fixme_warnings),
     "LineString": ("way", validate_way_properties, find_way_warnings),
 }
 
