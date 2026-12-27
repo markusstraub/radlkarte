@@ -150,7 +150,8 @@ Added: `maplibre-gl`.
 Kept but moved to npm: `opening_hours`.
 
 TypeScript is chosen for a rewrite of this size: the GeoJSON property vocabulary
-(`priority`, `stress`, `oneway`, `steep`, `unpaved`, `dismount`, `nocargo`, `warning`, `speed100`)
+(`priority`, `stress`, `oneway`, `steep`, `unpaved`, `disabled:priority`, `boundary`, `dismount`,
+`nocargo`, `warning`, `speed100`, `swimming`, `description`, `note`, `fixme`)
 and the MapLibre style API both benefit from compile-time checking.
 The cost is a higher barrier for casual contributors, who today can edit a single plain `.js` file.
 This is accepted; data contributors work in JOSM and are unaffected.
@@ -370,8 +371,9 @@ and `prepare_network.py` validates it.
 When the attribute is absent the default is 1 (medium prominency).
 
 **The attribute specification is `docs/mapping.md`.**
-Its "Attribute Specification" section defines the names, allowed values and meaning
-of all route data attributes, and wins over this document if they disagree.
+Its "Attribute Specification" section defines the names,
+allowed values and meaning of all route data attributes,
+and wins over this document if they disagree.
 
 **Point validation is strict.** These are errors:
 
@@ -379,7 +381,7 @@ of all route data attributes, and wins over this document if they disagree.
 - any unknown attribute, i.e. anything but `dismount`, `nocargo`, `warning`, `speed100`, `swimming`,
   `priority`, `description`, `note`, `fixme` and the generated `id`.
   Typical cases are typos, way attributes such as `stress` on a node, and leftover OSM tags.
-- a `description` without a type, i.e. without any of the first five attributes
+- a `priority` or `description` without a type, i.e. without any of the first five attributes
 - no attributes at all, apart from the generated `id`
 
 `note` and `fixme` are allowed on points and ways with any value.
@@ -387,13 +389,17 @@ They are remarks for maintainers and must not be shown on the website.
 
 The five types must be `yes` or absent; an explicit `no` is an error too.
 
+A `warning` without a `description` causes a warning,
+because the generic icon alone does not tell users what the problem is.
+
 An earlier version only checked the values of known attributes, to keep existing leftovers quiet.
 The strict rule was chosen deliberately on 2026-12-25: it reports about 330 existing points,
 which have to be cleaned up by the area maintainers.
 
 **Consequence: this is a data migration, done by hand.**
-No existing problem point carries the attribute,
-so all of them fall back to priority 1 and pick up that level's higher zoom threshold
+Only a few existing problem points carry the attribute
+(mainly in Wien, as of 2026-12-27),
+so all others fall back to priority 1 and pick up that level's higher zoom threshold
 and smaller icon.
 Icons that are visible at overview zooms today will not appear
 until someone raises them to 0 explicitly.
@@ -424,12 +430,12 @@ Having both `priority` and `disabled:priority` on a way is contradictory and the
 It replaces `boundary=political` and `border_type=territorial`, and is only allowed on ways.
 Apart from `note`, `fixme` and the generated `id` it must not be combined with other attributes.
 Such ways are reference geometry for maintainers and must not be rendered on the website.
-The existing borders are not retagged yet.
+The borders in Wien and Bruck/Leitha are already retagged, those in NÖ Südost are not yet.
 
 All errors in all given files are reported before the script exits non-zero.
 Files are still written, so that newly assigned ids in the report can be looked up.
-The mapcss style highlights the same errors in red and the warnings in yellow,
-where `fixme` and points without a `priority` also count as warnings.
+The mapcss style highlights the same errors in red and the warnings in yellow, where `fixme`,
+points without a `priority` and `warning` points without a `description` also count as warnings.
 
 `data/josm-radlkarte-style-no-verification.mapcss` is a variant that does not highlight errors
 and warnings except `fixme`, for working with regular OSM data.
@@ -445,7 +451,8 @@ while keeping everything findable close up.
 
 ### New problem type
 
-`speed100` — Freilandstraße with a 100 km/h limit.
+`speed100` — road shared with cars,
+with a high speed limit (e.g. 100 km/h) and no separate cycling infrastructure.
 Requires a new icon, a new attribute recognised by `prepare_network.py` and the mapcss style,
 a symbol layer, and popup text.
 It behaves like the existing `dismount`/`nocargo`/`warning` types in every other respect.
@@ -657,7 +664,7 @@ when every layer of the stack is replaced at once.
   TypeScript and a build step raise the bar for casual code contributions.
   Data contributors, who work in JOSM, are unaffected.
 - **Problem icons are quieter at cutover.**
-  Every existing problem point defaults to priority 1,
+  Every existing problem point without an explicit `priority` defaults to 1,
   so some icons visible at overview zooms today disappear
   until area maintainers set `priority` in JOSM.
   Intended, but it depends on other people's work and lands as a visible change for users,

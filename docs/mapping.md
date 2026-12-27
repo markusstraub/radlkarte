@@ -36,9 +36,10 @@ Note, that `yes` is the only legal value.
   either due to legal restrictions or because it's a very dangerous spot
 - `nocargo`=`yes`: not feasible for heavy/extra-long/extra-wide bicycles,
   e.g. cargo bicycles or bikes with trailers due to e.g. stairs or chicanes
-- `warning`=`yes`: problematic location, should always be combined with the `description` attribute
-- `speed100`=`yes`: road with a 100 kph speed limit and no separate cycling infrastructure
-  (to highlight especially dangerous segments)
+- `warning`=`yes`: generic problematic location,
+  should always be combined with the `description` attribute
+- `speed100`=`yes`: road shared with cars, a high (e.g. 100 kph) speed limit,
+  and no separate cycling infrastructure (to highlight especially dangerous segments)
 - `swimming`=`yes`: Badestelle (bathing spot / swimming location)
 
 POIs should also have a priority.
@@ -132,7 +133,7 @@ Errors for lines only:
 
 Errors for points only:
 
-- a `description` without a type, i.e. without `dismount`, `nocargo`, `warning`,
+- a `priority` or `description` without a type, i.e. without `dismount`, `nocargo`, `warning`,
   `speed100` or `swimming` set to `yes`
 
 **Warnings**:
@@ -140,5 +141,6 @@ Errors for points only:
 - an optional line attribute is explicitly set to `no`, which is redundant: remove the attribute
 - a line is hidden with `disabled:priority`: a reminder to show it again when the time has come
 - `fixme` is set: the element needs to be (re)evaluated or corrected
+- a point with `warning` has no `description`: explain the problem
 - a point has no `priority` yet: it is shown with medium prominence until reviewed.
   `prepare_network.py` only prints the number of these points

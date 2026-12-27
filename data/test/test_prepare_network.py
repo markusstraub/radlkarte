@@ -77,6 +77,19 @@ def test_description_without_a_type_is_reported():
     ]
 
 
+def test_priority_without_a_type_is_reported():
+    types = "(dismount, nocargo, warning, speed100, swimming)"
+    assert prepare_network.validate_point_properties(point(priority="1")) == [
+        f"priority without a type {types}"
+    ]
+    assert prepare_network.validate_point_properties(point(priority="1", note="x")) == [
+        f"priority without a type {types}"
+    ]
+    assert prepare_network.validate_point_properties(point(priority="1", description="x")) == [
+        f"priority, description without a type {types}"
+    ]
+
+
 def test_description_with_an_invalid_type_value_is_reported_only_once():
     for value in ("true", "no"):
         feature = point(description="Engstelle", warning=value)
@@ -341,7 +354,7 @@ def test_cli_warns_about_every_fixme(tmp_path):
     write_network(
         source,
         located(way(priority="1", stress="1", fixme="yes"), 11),
-        located(point(warning="yes", priority="1", fixme="still closed?"), 12),
+        located(point(dismount="yes", priority="1", fixme="still closed?"), 12),
     )
     assert cli_warnings(source) == [
         f"{source}: way id 11: fixme=yes",
@@ -349,11 +362,26 @@ def test_cli_warns_about_every_fixme(tmp_path):
     ]
 
 
+def test_cli_warns_about_warning_points_without_description(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(
+        source,
+        located(point(warning="yes", priority="1"), 11),
+        located(point(warning="yes", priority="1", description=""), 12),
+        located(point(warning="yes", priority="1", description="Engstelle"), 13),
+        located(point(dismount="yes", priority="1"), 14),
+    )
+    assert cli_warnings(source) == [
+        f"{source}: point id 11: warning without description",
+        f"{source}: point id 12: warning without description",
+    ]
+
+
 def test_cli_only_counts_points_without_priority(tmp_path):
     source = tmp_path / "input.geojson"
     write_network(
         source,
-        located(point(warning="yes"), 11),
+        located(point(nocargo="yes"), 11),
         located(point(swimming="yes"), 12),
         located(point(dismount="yes", priority="1"), 13),
         located(point(note="not a type, so it needs no priority"), 14),
@@ -363,7 +391,7 @@ def test_cli_only_counts_points_without_priority(tmp_path):
 
 def test_cli_does_not_mention_priority_if_all_points_have_one(tmp_path):
     source = tmp_path / "input.geojson"
-    write_network(source, located(point(warning="yes", priority="1"), 11))
+    write_network(source, located(point(dismount="yes", priority="1"), 11))
     assert cli_warnings(source) == []
 
 

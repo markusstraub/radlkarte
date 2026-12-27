@@ -72,7 +72,7 @@ def validate_point_properties(feature):
     priority (optional), and other rendered categories such as swimming.
 
     There must be at least one attribute (besides the generated id), all attributes
-    must be known and have valid values, and a description needs a type.
+    must be known and have valid values, and a priority or description needs a type.
     The types must be 'yes' or absent, an explicit 'no' is an error.
 
     'priority' is optional: an absent priority means the point has not been
@@ -91,8 +91,11 @@ def validate_point_properties(feature):
         problems += check_value(properties, key, ("yes",))
     problems += check_value(properties, "priority", VALID_PRIORITIES)
 
-    if "description" in properties and not any(key in properties for key in POINT_TYPES):
-        problems.append("description without a type ({})".format(", ".join(POINT_TYPES)))
+    need_type = [key for key in ("priority", "description") if key in properties]
+    if need_type and not any(key in properties for key in POINT_TYPES):
+        problems.append(
+            "{} without a type ({})".format(", ".join(need_type), ", ".join(POINT_TYPES))
+        )
 
     return problems + check_unknown(properties, KNOWN_POINT_ATTRIBUTES)
 
@@ -158,6 +161,13 @@ def find_fixme_warnings(properties):
     return ["fixme={}".format(properties["fixme"])] if "fixme" in properties else []
 
 
+def find_point_warnings(properties):
+    warnings = find_fixme_warnings(properties)
+    if properties.get("warning") == "yes" and not properties.get("description"):
+        warnings.append("warning without description")
+    return warnings
+
+
 def find_way_warnings(properties):
     warnings = [
         "{}=no is redundant, omit it instead".format(flag)
@@ -182,7 +192,7 @@ def lacks_priority(feature):
 
 # geometry type -> (name used in messages, function finding errors, function finding warnings)
 VALIDATORS = {
-    "Point": ("point", validate_point_properties, find_fixme_warnings),
+    "Point": ("point", validate_point_properties, find_point_warnings),
     "LineString": ("way", validate_way_properties, find_way_warnings),
 }
 
