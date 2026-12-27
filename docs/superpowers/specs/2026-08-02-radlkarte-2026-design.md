@@ -5,7 +5,7 @@ Date: 2026-08-02 Status: approved, ready for implementation planning Supersedes:
 
 ## Goal
 
-Rewrite radlkarte.at on MapLibre GL JS, replacing the Leaflet stack.
+Rewrite Radlkarte on MapLibre GL JS, replacing the Leaflet stack.
 The primary driver is **interactive pan and zoom performance** for the route network:
 on the current site, panning and zooming are visibly bad in every browser tested,
 while a throwaway MapLibre prototype of the same network is smooth.
@@ -352,7 +352,7 @@ because `getProblemIcons` (`radlkarte.js:1002`) is the only place they are writt
   It takes `description` and `priority` like any other point.
 
   Renamed from `leisure=swimming_pool` so
-  that every radlkarte attribute uses the same yes-flag format instead of borrowing an OSM tag.
+  that every Radlkarte attribute uses the same yes-flag format instead of borrowing an OSM tag.
   The outgoing frontend and the seven Klagenfurt bathing spots
   (`radlkarte-klagenfurt.geojson` ids 452-458) were switched together ahead of the cutover.
   `leisure` is no longer a known attribute, `prepare_network.py` reports it as an error.
@@ -425,7 +425,7 @@ It may lack `priority` and `stress` without causing an error,
 but each hidden way is logged as a warning so that it is not forgotten.
 Having both `priority` and `disabled:priority` on a way is contradictory and therefore an error.
 
-**`boundary=radlkarte_region` marks the border between two radlkarte regions.**
+**`boundary=radlkarte_region` marks the border between two Radlkarte regions.**
 It replaces `boundary=political` and `border_type=territorial`, and is only allowed on ways.
 Apart from `note`, `fixme` and the generated `id` it must not be combined with other attributes.
 Such ways are reference geometry for maintainers and must not be rendered on the website.

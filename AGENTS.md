@@ -4,8 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What this is
 
-radlkarte.at shows recommended bicycle routes plus cycling-relevant POIs
-for several Austrian regions.
+Radlkarte shows recommended bicycle routes plus cycling-relevant POIs for several Austrian regions.
 
 **This repository is mid-rewrite.**
 The 2026 redesign replaces the entire frontend stack; the data tooling has already been rebuilt.

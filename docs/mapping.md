@@ -1,15 +1,15 @@
 # Mapping
 
-How to edit the radlkarte route data with JOSM.
+How to edit the Radlkarte route data with JOSM.
 For the available attributes and their meaning see [route data](route-data.md).
 
 ## Setup
 
 1. [Install JOSM](https://josm.openstreetmap.de)
-2. Get the radlkarte files and tools as described in [development](development.md)
+2. Get the Radlkarte files and tools as described in [development](development.md)
 3. In JOSM go to `Edit > Preferences… > Map Paint Styles` and add one or both styles,
    but only activate one of them at a time:
-   - [josm-radlkarte-style.mapcss](../data/josm-radlkarte-style.mapcss) for editing radlkarte files.
+   - [josm-radlkarte-style.mapcss](../data/josm-radlkarte-style.mapcss) for editing Radlkarte files.
      It highlights [errors and warnings](#errors-and-warnings),
      but also marks nearly everything in plain OSM data as an error.
    - [josm-radlkarte-style-no-verification.mapcss](../data/josm-radlkarte-style-no-verification.mapcss)
@@ -29,7 +29,7 @@ the website:
 
 ## Editing Workflow
 
-1. Load an existing radlkarte `GeoJSON` file, or create a new layer.
+1. Load an existing Radlkarte `GeoJSON` file, or create a new layer.
    To try out the highlighting use [radlkarte-example.geojson](../data/radlkarte-example.geojson),
    which contains errors such as `stress=4`
 2. Edit routes and fix highlighted [errors and warnings](#errors-and-warnings)

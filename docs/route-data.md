@@ -3,7 +3,7 @@
 Route data is stored in `GeoJSON` format with the following attributes.
 For editing instructions and data validation see [mapping](mapping.md).
 
-This document is the main specification of radlkarte route data.
+This document is the main specification of Radlkarte route data.
 If other parts of this repo disagree, this specification overrules them.
 
 ## Routes (Lines)
@@ -52,12 +52,12 @@ Without one, they are shown with medium prominence:
 
 ## Region Boundaries (Lines)
 
-`boundary`=`radlkarte_region` marks the border between adjacent radlkarte regions.
+`boundary`=`radlkarte_region` marks the border between adjacent Radlkarte regions.
 It is only a helper for maintainers and not shown on the website.
 
 ## Internal Notes for Maintainers (Lines and Points)
 
-These optional attributes are for radlkarte maintainers only
+These optional attributes are for Radlkarte maintainers only
 and are not shown anywhere on the website.
 
 - `note`: free text with background information, e.g. why a line is rated the way it is

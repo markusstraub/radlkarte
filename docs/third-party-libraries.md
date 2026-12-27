@@ -1,6 +1,6 @@
 # Third-Party Libraries
 
-The [license of radlkarte](../LICENSE) does not apply to the following third-party material.
+The [license of Radlkarte](../LICENSE) does not apply to the following third-party material.
 
 ## Libraries and Fonts
 

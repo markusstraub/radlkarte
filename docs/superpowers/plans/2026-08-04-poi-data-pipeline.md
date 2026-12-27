@@ -38,7 +38,7 @@ Tag-soup flattening moves from the browser to build time.
   value always `yes`.
 - Additional rendered point category: `swimming` — value always `yes`.
   Not a problem type, but validated the same way.
-  (Renamed from `leisure=swimming_pool` in 84c9c5e so every radlkarte attribute uses the same
+  (Renamed from `leisure=swimming_pool` in 84c9c5e so every Radlkarte attribute uses the same
   yes-flag format.)
 - **Validation checks values, never presence.**
   A recognised key with a bad value is reported;

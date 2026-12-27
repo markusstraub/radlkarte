@@ -21,7 +21,7 @@ and the route data in [route-data.md](route-data.md)
   - base layer switch: (1) pale vector map with low details (2) high detail map,
     e.g. OSM mapnik (3) OpenCycleMap
   - marker layer switch (problem icons & OSM POIs)
-- Sidebar with info about radlkarte, legend, contact,..
+- Sidebar with info about Radlkarte, legend, contact,..
 - Permalink URL
   - zoom & location
   - POI layers
@@ -34,19 +34,19 @@ and the route data in [route-data.md](route-data.md)
 
 ### Build system & Runtime Environment
 
-- find out about possibilities for running radlkarte
+- find out about possibilities for running Radlkarte
 - decide on a build system / setup
 
 ## New / improved features
 
 - Use the most recent version of <https://github.com/maplibre/maplibre-gl-js> instead of Leaflet.
-  The main goal behind this change: better performance (when drawing our radlkarte network)
+  The main goal behind this change: better performance (when drawing our Radlkarte network)
 - Visually simple OpenStreetMap base layer with vector tiles
   (as an additional option to the old raster base layers)
-- Load all radlkarte areas seamlessly at once.
+- Load all Radlkarte areas seamlessly at once.
   Why?
   - Seamless transition for the user (instead of network parts blinking in and out)
-  - Easier maintenance of radlkarte networks
+  - Easier maintenance of Radlkarte networks
     (split the networks into areas where one person is responsible, no more overlapping parts)
   - no need to invent names for the coverage areas
 - introduce priorities for problem icons (problems on prio2 routes should not be that prominent)
@@ -67,8 +67,8 @@ and the route data in [route-data.md](route-data.md)
   Currently it is per .geojson.
   We don't want to strain the overpass API!
   Right now this is also executed via cron-job directly on the server
-- A possible future feature is routing on the radlkarte network:
-  user selects start and end point and gets a route on the radlkarte network
+- A possible future feature is routing on the Radlkarte network:
+  user selects start and end point and gets a route on the Radlkarte network
   (origin/destination are simply snapped to the network, no real routing on OpenStreetMap involved!)
   - User should be able to adjust sensitivity to stressful segments
     (from completely avoiding them to fully accepting them)
