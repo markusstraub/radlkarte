@@ -342,7 +342,6 @@ Austrian, free, no key, and consistent with the existing basemap.at Luftbild usa
 
 Point features gain an explicit `priority` attribute (0/1/2), the same vocabulary as line segments,
 authored in JOSM.
-The mapper decides: a genuinely nasty spot on a local route can still be flagged prominently.
 
 These point categories and rules are easy to lose in the rewrite and are called out here
 because `getProblemIcons` (`radlkarte.js`) is where the outgoing frontend implements them:

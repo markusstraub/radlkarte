@@ -42,7 +42,7 @@ the website:
 5. If errors were reported, fix them in JOSM, then save and run the script again
 6. Commit and push to `git` and create a pull request
 
-## What to Map
+## How and What to Map
 
 Radlkarte is a hand-picked overview of the most important cycling routes for everyday trips.
 
@@ -66,9 +66,9 @@ Radlkarte is **not**
 > and safest way to cycle.
 > The result will often overlap with official networks, but they are not the reason to add a route.
 
-## Choosing Stress and Priority
+### Choosing Stress and Priority of Routes
 
-### Stress
+#### Stress
 
 `stress` rates how safe and comfortable a segment feels.
 Some subjectivity is unavoidable, but ratings should be as objective and comparable as possible.
@@ -79,11 +79,11 @@ Some subjectivity is unavoidable, but ratings should be as objective and compara
 
 | Value | On the website | Choose it for | Examples |
 | --- | --- | --- | --- |
-| `0` calm (*gemütlich*) | dark blue | paths separated from motor traffic, or roads with very few and slow motor vehicles | cycle paths, pedestrian zones (even if many pedestrians may slow you down) |
-| `1` medium (*durchschnittlich*) | light blue | mixed traffic with a moderate amount of slow motor vehicles, or separated paths that still have many danger spots with motor vehicles | 30 kph zones where the limit is mostly respected, cycle paths with many driveways and crossings |
-| `2` stressful (*stressig*) | orange | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/oesterreich/abstand-zur-tuerzone-macht-sicher) | 30 kph zones with cut-through traffic, cycle lanes right next to parked cars, country roads |
+| `0` | dark blue (calm) | paths separated from motor traffic, or roads with very few and slow motor vehicles | cycle paths, pedestrian zones (even if many pedestrians may slow you down) |
+| `1` | light blue (medium) | mixed traffic with a moderate amount of slow motor vehicles, or separated paths that still have many danger spots with motor vehicles | 30 kph zones where the limit is mostly respected, cycle paths with many driveways and crossings |
+| `2` | orange (stressful) | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/oesterreich/abstand-zur-tuerzone-macht-sicher) | 30 kph zones with cut-through traffic, cycle lanes right next to parked cars, country roads |
 
-### Priority
+#### Priority
 
 `priority` rates how relevant a segment is for the network.
 It keeps the map readable, especially for long routes across a whole city: the lower the priority,
@@ -112,6 +112,39 @@ The distances are rough guides and refer to the whole trip, not to the length of
 > the segment is a stressful but still relevant alternative to a safer route,
 > usually this means stressful fast route vs. safe detour.
 > The low priority keeps the visual focus on the safer route.
+
+### Choosing Priority of Points of Interest
+
+Use points of interest sparingly, especially prominent ones with `priority=0` or `priority=1`.
+Radlkarte aims for a clean overview of routes, and too many points distract from them.
+
+`priority` determines how prominently a point is drawn.
+
+> [!NOTE]
+> The JOSM style already shows this, but the current website still ignores the priority of points.
+> It will take the priority into account after the ongoing rewrite.
+
+For informative points (`information`, `swimming`) maintainers decide what fits the region,
+e.g. Klagenfurt features bathing spots.
+
+For problem points (`dismount`, `nocargo`, `warning`, `fasttraffic`) the priority depends on two
+things: the priority of the route the point is on,
+and how relevant the point is for people cycling there.
+Decide as follows:
+
+- **high**: a reason to choose a different route, e.g. a very dangerous spot,
+  or stairs that are impassable with a cargo bicycle
+- **medium**: good to know before the trip, but no reason to avoid the route,
+  e.g. a short section where you have to dismount
+- **low**: a minor inconvenience
+
+Look up the `priority` of a problem in this decision table:
+
+|  | POI relevance high | POI relevance medium | POI relevance low |
+| --- | --- | --- | --- |
+| **Route `priority=0`** | `0` | `1` | `2` |
+| **Route `priority=1`** | `1` | `2` | `2` |
+| **Route `priority=2`** | `2` | `2` | `2` |
 
 ## Errors and Warnings
 

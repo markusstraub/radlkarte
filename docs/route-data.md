@@ -13,8 +13,8 @@ If other parts of this repo disagree, this specification overrules them.
 - `priority`=`0` (highest), `1` (medium), `2` (lowest)
 - `stress`=`0` (no stress), `1` (medium), `2` (a lot of stress)
 
-See [choosing stress and priority](mapping.md#choosing-stress-and-priority) for when to choose
-which category.
+See [choosing stress and priority](mapping.md#choosing-stress-and-priority-of-routes) for
+when to choose which category.
 
 **Optional** (omitting the attributes means `no`; an explicit `no` is accepted but redundant):
 
@@ -47,6 +47,9 @@ Without one, they are shown with medium prominence:
 
 - `priority`=`0` (highest), `1` (medium), `2` (lowest):
   determines how prominently the point is drawn
+
+See [choosing priority of points of interest](mapping.md#choosing-priority-of-points-of-interest)
+for when to choose which category.
 
 **Optional**:
 

@@ -5,7 +5,8 @@ tablet & smartphone usage with the goal to provide useful hand-crafted (route) i
 for cyclists.
 
 The routes form a closed network for everyday trips: safety first, speed second.
-See [What to Map](docs/mapping.md#what-to-map) for the target group and what Radlkarte is not.
+See [How and What to Map](docs/mapping.md#how-and-what-to-map) for the target group
+and what Radlkarte is not.
 
 > [!NOTE]
 > A rewrite using MapLibre is currently in progress (as of late 2026)
