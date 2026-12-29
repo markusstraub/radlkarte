@@ -1,5 +1,8 @@
 # Features
 
+NEXT STEP: keep this spec here?
+we only need one spec and not many.. superpowers docs say this is superseded?
+
 ## Keep existing features
 
 ### Radlkarte website
@@ -31,11 +34,12 @@ and the route data in [route-data.md](route-data.md)
 ### Backend
 
 - Synchronization of the OSM based POIs for all layers  
+- python scripts should work without external libraries (low barrier to contribute)
 
 ### Build system & Runtime Environment
 
 - find out about possibilities for running Radlkarte
-- decide on a build system / setup
+- decide on a build system / setup (or re-evaluate decisions I guess)
 
 ## New / improved features
 
@@ -54,6 +58,7 @@ and the route data in [route-data.md](route-data.md)
 - avoid stale cached geojsons (that can't even be updated through ctrl+f5) see #48
 - check if we can still have basic Mapnik for high zoom levels (full details of OSM are useful!)
 - support for hillshading / contour lines in map?
+- check if we introduce routing!
 
 ## Gotchas
 
