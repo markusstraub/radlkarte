@@ -27,18 +27,20 @@ rename `priority` to `disabled:priority`.
 
 ## Points of Interest (Points)
 
-To define a point as Point of Interest at least one of these attributes must be added.
+To define a point as Point of Interest exactly one of these attributes must be added.
 Note, that `yes` is the only legal value.
 
 - `dismount`=`yes`: bicycle must or should be pushed (in at least one direction),
   either due to legal restrictions or because it's a very dangerous spot
-- `nocargo`=`yes`: not feasible for heavy/extra-long/extra-wide bicycles,
-  e.g. cargo bicycles or bikes with trailers due to e.g. stairs or chicanes
-- `warning`=`yes`: generic problematic location,
-  should always be combined with the `description` attribute
 - `fasttraffic`=`yes`: road shared with fast motor traffic (more than 70 kph)
   and without separate cycling infrastructure (to highlight especially dangerous segments)
-- `swimming`=`yes`: Badestelle (bathing spot / swimming location)
+- `information`=`yes`: neutral, useful information for Radlkarte users,
+  should always be combined with the `description` attribute
+- `nocargo`=`yes`: not feasible for heavy/extra-long/extra-wide bicycles,
+  e.g. cargo bicycles or bikes with trailers due to e.g. stairs or chicanes
+- `swimming`=`yes`: bathing spot / swimming location (introduced for Klagenfurt)
+- `warning`=`yes`: generic problematic location,
+  should always be combined with the `description` attribute
 
 POIs should also have a priority.
 Without one, they are shown with medium prominence:

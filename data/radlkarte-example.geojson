@@ -56,4 +56,9 @@
 {"geometry": {"coordinates": [16.3483, 48.22235], "type": "Point"}, "properties": {"description": "Notes about the concrete problem", "id": 71, "priority": "2", "warning": "yes"}, "type": "Feature"},
 {"geometry": {"coordinates": [16.35147, 48.22077], "type": "Point"}, "properties": {"id": 72, "warning": "yess"}, "type": "Feature"},
 {"geometry": {"coordinates": [16.34835, 48.21925], "type": "Point"}, "properties": {"id": 73, "priority": "2", "swimming": "yes"}, "type": "Feature"},
-{"geometry": {"coordinates": [16.34236, 48.21925], "type": "Point"}, "properties": {"id": 74, "priority": "0", "swimming": "yes"}, "type": "Feature"}]}
+{"geometry": {"coordinates": [16.34236, 48.21925], "type": "Point"}, "properties": {"id": 74, "priority": "0", "swimming": "yes"}, "type": "Feature"},
+{"geometry": {"coordinates": [16.34236, 48.2177], "type": "Point"}, "properties": {"description": "Radweg geht weiter Richtung Bratislava", "id": 75, "information": "yes", "priority": "0"}, "type": "Feature"},
+{"geometry": {"coordinates": [16.34534, 48.2177], "type": "Point"}, "properties": {"description": "Radweg geht weiter Richtung Bratislava", "id": 76, "information": "yes", "priority": "1"}, "type": "Feature"},
+{"geometry": {"coordinates": [16.34835, 48.2177], "type": "Point"}, "properties": {"description": "Radweg geht weiter Richtung Bratislava", "id": 77, "information": "yes", "priority": "2"}, "type": "Feature"},
+{"geometry": {"coordinates": [16.35154, 48.2177], "type": "Point"}, "properties": {"id": 78, "information": "yess"}, "type": "Feature"},
+{"geometry": {"coordinates": [16.3545, 48.2177], "type": "Point"}, "properties": {"dismount": "yes", "id": 79, "nocargo": "yes", "priority": "1"}, "type": "Feature"}]}

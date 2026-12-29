@@ -56,8 +56,8 @@ Everything below exists today and must still work after the rewrite:
   - bristles for `steep=yes`
   - direction arrows for `oneway=yes`
 - Problem icons with popups showing type and `description`, at low and high zoom
-  - including the combined icon when a point carries both `dismount` and `nocargo`
 - Bathing spots: `swimming=yes` points with their own icon and popup
+- Information points: `information=yes` points with their own icon and popup
 - Controls: zoom buttons, scale bar, geolocation with follow, address search, base-layer switch,
   overlay switch
 - Sidebar: Übersicht/Legende, News, Info, Download, Kontakt, Datenschutz
@@ -151,7 +151,7 @@ Kept but moved to npm: `opening_hours`.
 
 TypeScript is chosen for a rewrite of this size: the GeoJSON property vocabulary
 (`priority`, `stress`, `oneway`, `steep`, `unpaved`, `disabled:priority`, `boundary`, `dismount`,
-`nocargo`, `warning`, `fasttraffic`, `swimming`, `description`, `note`, `fixme`)
+`nocargo`, `warning`, `fasttraffic`, `swimming`, `information`, `description`, `note`, `fixme`)
 and the MapLibre style API both benefit from compile-time checking.
 The cost is a higher barrier for casual contributors, who today can edit a single plain `.js` file.
 This is accepted; data contributors work in JOSM and are unaffected.
@@ -344,8 +344,8 @@ Point features gain an explicit `priority` attribute (0/1/2), the same vocabular
 authored in JOSM.
 The mapper decides: a genuinely nasty spot on a local route can still be flagged prominently.
 
-Two point categories that already exist are easy to lose in the rewrite and are called out here
-because `getProblemIcons` (`radlkarte.js:1002`) is the only place they are written down today:
+These point categories and rules are easy to lose in the rewrite and are called out here
+because `getProblemIcons` (`radlkarte.js`) is where the outgoing frontend implements them:
 
 - **`swimming=yes`** is a rendered point category with its own icon (`css/swimming.svg`),
   not a problem type.
@@ -357,8 +357,14 @@ because `getProblemIcons` (`radlkarte.js:1002`) is the only place they are writt
   (`radlkarte-klagenfurt.geojson` ids 452-458) were switched together ahead of the cutover.
   `leisure` is no longer a known attribute, `prepare_network.py` reports it as an error.
 
-- **`dismount` + `nocargo` together** render a single combined icon, not two overlapping ones.
-  A naive one-symbol-layer-per-attribute design would draw both.
+- **`information=yes`** is a rendered point category with its own icon, for neutral,
+  useful information, not a problem type.
+  It takes `description` and `priority` like any other point.
+
+- **A point with several types** is a validation error.
+  Until it is fixed it gets one icon and one popup title, the first match of: `nocargo`, `dismount`,
+  `fasttraffic`, `warning`, `swimming`, `information`.
+  Neither a neutral note nor a bathing spot may hide a problem.
 
 See below for how `prepare_network.py` validates points.
 
@@ -378,18 +384,20 @@ and wins over this document if they disagree.
 
 - a known attribute with a bad value (`warning=2`, `priority=-1`, `swimming=pool`)
 - any unknown attribute, i.e. anything but `dismount`, `nocargo`, `warning`, `fasttraffic`,
-  `swimming`, `priority`, `description`, `note`, `fixme` and the generated `id`.
+  `swimming`, `information`, `priority`, `description`, `note`, `fixme` and the generated `id`.
   Typical cases are typos, way attributes such as `stress` on a node, and leftover OSM tags.
-- a `priority` or `description` without a type, i.e. without any of the first five attributes
+- a `priority` or `description` without a type, i.e. without any of the first six attributes
+- several types on one point, even `dismount` and `nocargo` (since 2026-12-29).
+  16 existing points combine these two and have to be cleaned up by the area maintainers.
 - no attributes at all, apart from the generated `id`
 
 `note` and `fixme` are allowed on points and ways with any value.
 They are remarks for maintainers and must not be shown on the website.
 
-The five types must be `yes` or absent; an explicit `no` is an error too.
+The six types must be `yes` or absent; an explicit `no` is an error too.
 
-A `warning` without a `description` causes a warning,
-because the generic icon alone does not tell users what the problem is.
+A `warning` or `information` point without a `description` causes a warning,
+because the generic icon alone does not tell users what the problem or information is.
 
 An earlier version only checked the values of known attributes, to keep existing leftovers quiet.
 The strict rule was chosen deliberately on 2026-12-25: it reports about 330 existing points,
@@ -434,7 +442,8 @@ The borders in Wien and Bruck/Leitha are already retagged, those in NÖ Südost 
 All errors in all given files are reported before the script exits non-zero.
 Files are still written, so that newly assigned ids in the report can be looked up.
 The mapcss style highlights the same errors in red and the warnings in yellow, where `fixme`,
-points without a `priority` and `warning` points without a `description` also count as warnings.
+points without a `priority` and `warning` or `information` points without a `description` also count
+as warnings.
 
 `data/josm-radlkarte-style-no-verification.mapcss` is a variant that does not highlight errors
 and warnings except `fixme`, for working with regular OSM data.
@@ -456,6 +465,8 @@ It was called `speed100` until 2026-12-27, renamed so that it does not refer to 
 Requires a new icon, a new attribute recognised by `prepare_network.py` and the mapcss style,
 a symbol layer, and popup text.
 It behaves like the existing `dismount`/`nocargo`/`warning` types in every other respect.
+Icon (`css/fasttraffic.svg`) and popup text exist since the addition of `information`,
+see `2026-12-29-information-fasttraffic-points-design.md`.
 
 ## UI
 

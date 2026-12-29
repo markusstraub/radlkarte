@@ -100,9 +100,9 @@ then run `./data/prepare_network.py <file>` to minify, compute the bbox and assi
 
 `prepare_network.py` also validates attributes, and reports every error before failing.
 The file is overwritten in place even if there are errors.
-Points must only carry known attributes with valid values,
+Points must only carry known attributes with valid values and at most one type,
 and a `priority` or `description` needs a type
-(`dismount`, `nocargo`, `warning`, `fasttraffic` or `swimming`).
+(`dismount`, `nocargo`, `warning`, `fasttraffic`, `swimming` or `information`).
 A way carrying any route attribute
 (`priority`, `stress`, `oneway`, `steep`, `unpaved`)
 must have both `priority` and `stress`, unless it is hidden with `disabled:priority`.

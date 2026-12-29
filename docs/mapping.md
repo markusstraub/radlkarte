@@ -137,8 +137,10 @@ Errors for lines only:
 
 Errors for points only:
 
+- more than one type, e.g. `dismount` and `nocargo`: choose the more important one,
+  and mention the other in the `description`
 - a `priority` or `description` without a type, i.e. without `dismount`, `nocargo`, `warning`,
-  `fasttraffic` or `swimming` set to `yes`
+  `fasttraffic`, `swimming` or `information` set to `yes`
 
 **Warnings**:
 
@@ -146,5 +148,6 @@ Errors for points only:
 - a line is hidden with `disabled:priority`: a reminder to show it again when the time has come
 - `fixme` is set: the element needs to be (re)evaluated or corrected
 - a point with `warning` has no `description`: explain the problem
+- a point with `information` has no `description`: add the information to show
 - a point has no `priority` yet: it is shown with medium prominence until reviewed.
   `prepare_network.py` only prints the number of these points

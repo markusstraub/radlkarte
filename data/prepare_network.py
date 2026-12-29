@@ -27,7 +27,7 @@ VALID_STRESS = ("0", "1", "2")
 OPTIONAL_WAY_FLAGS = ("oneway", "steep", "unpaved")
 # non-problem point categories the map renders.
 # Keep in sync with data/josm-radlkarte-style.mapcss, which visualises the same rules.
-OTHER_POINT_CATEGORIES = ("swimming",)
+OTHER_POINT_CATEGORIES = ("swimming", "information")
 POINT_TYPES = PROBLEM_ATTRIBUTES + OTHER_POINT_CATEGORIES
 # "id" is generated, the others are remarks for maintainers
 COMMON_ATTRIBUTES = ("id", "note", "fixme")
@@ -69,11 +69,12 @@ def validate_point_properties(feature):
     """Check a Point feature's problem-marker attributes and other categories.
 
     Recognized keys are problem attributes (dismount, nocargo, warning, fasttraffic),
-    priority (optional), and other rendered categories such as swimming.
+    priority (optional), and other rendered categories (swimming, information).
 
     There must be at least one attribute (besides the generated id), all attributes
     must be known and have valid values, and a priority or description needs a type.
-    The types must be 'yes' or absent, an explicit 'no' is an error.
+    The types must be 'yes' or absent, an explicit 'no' is an error. Only one type is
+    allowed per point.
 
     'priority' is optional: an absent priority means the point has not been
     reviewed yet and the frontend renders it with medium prominence. It is
@@ -90,6 +91,12 @@ def validate_point_properties(feature):
     for key in POINT_TYPES:
         problems += check_value(properties, key, ("yes",))
     problems += check_value(properties, "priority", VALID_PRIORITIES)
+
+    types = [key for key in POINT_TYPES if properties.get(key) == "yes"]
+    if len(types) > 1:
+        problems.append(
+            "several types: {} (only one is allowed)".format(", ".join(types))
+        )
 
     need_type = [key for key in ("priority", "description") if key in properties]
     if need_type and not any(key in properties for key in POINT_TYPES):
@@ -163,8 +170,9 @@ def find_fixme_warnings(properties):
 
 def find_point_warnings(properties):
     warnings = find_fixme_warnings(properties)
-    if properties.get("warning") == "yes" and not properties.get("description"):
-        warnings.append("warning without description")
+    for key in ("warning", "information"):
+        if properties.get(key) == "yes" and not properties.get("description"):
+            warnings.append("{} without description".format(key))
     return warnings
 
 

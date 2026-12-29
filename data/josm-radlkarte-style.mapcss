@@ -49,13 +49,14 @@ way[boundary=radlkarte_region] {
     dashes: 15,10;
 }
 
-node[dismount=yes] {
-    icon-image: "presets/vehicle/restriction/bicycle.svg";
+/* later rules win: ordered from lowest to highest precedence */
+node[information=yes] {
+    icon-image: "presets/misc/information/information.svg";
     text: auto;
 }
 
-node[nocargo=yes] {
-    icon-image: "presets/vehicle/restriction/maxlength.svg";
+node[swimming=yes] {
+    icon-image: "presets/shop/swimming_pool.svg";
     text: auto;
 }
 
@@ -69,8 +70,13 @@ node[fasttraffic=yes] {
     text: auto;
 }
 
-node[swimming=yes] {
-    icon-image: "presets/shop/swimming_pool.svg";
+node[dismount=yes] {
+    icon-image: "presets/vehicle/restriction/bicycle.svg";
+    text: auto;
+}
+
+node[nocargo=yes] {
+    icon-image: "presets/vehicle/restriction/maxlength.svg";
     text: auto;
 }
 
@@ -96,8 +102,8 @@ node[priority=2] {
  * --------------------------------------------------------------------------- */
 
 /* a recognised point attribute carrying a value the validator rejects. The types
-   must be "yes" or absent, even "no" is an error. Also a priority or description
-   without a type, and any attribute radlkarte does not know. The latter means that
+   must be "yes" or absent, even "no" is an error. Also several types on one point,
+   a priority or description without a type, and any attribute radlkarte does not know. The latter means that
    nearly all tagged nodes of plain OSM data are marked while this style is active.
    Also points without any attributes. Nodes that merely make up a way are fine, they
    are neither unconnected nor do they have an id. */
@@ -106,12 +112,18 @@ node[nocargo][nocargo!=yes]::rk_error,
 node[warning][warning!=yes]::rk_error,
 node[fasttraffic][fasttraffic!=yes]::rk_error,
 node[swimming][swimming!=yes]::rk_error,
+node[information][information!=yes]::rk_error,
+node[dismount][/^(nocargo|warning|fasttraffic|swimming|information)$/]::rk_error,
+node[nocargo][/^(warning|fasttraffic|swimming|information)$/]::rk_error,
+node[warning][/^(fasttraffic|swimming|information)$/]::rk_error,
+node[fasttraffic][/^(swimming|information)$/]::rk_error,
+node[swimming][/^(information)$/]::rk_error,
 node[priority][priority!=0][priority!=1][priority!=2]::rk_error,
-node[description][dismount!=yes][nocargo!=yes][warning!=yes][fasttraffic!=yes][swimming!=yes]::rk_error,
-node[priority][dismount!=yes][nocargo!=yes][warning!=yes][fasttraffic!=yes][swimming!=yes]::rk_error,
-node[/^(?!(dismount|nocargo|warning|fasttraffic|swimming|priority|description|note|fixme|id)$)/]::rk_error,
-node:unconnected[!dismount][!nocargo][!warning][!fasttraffic][!swimming][!priority][!description][!note][!fixme]::rk_error,
-node[id][!dismount][!nocargo][!warning][!fasttraffic][!swimming][!priority][!description][!note][!fixme]::rk_error {
+node[description][dismount!=yes][nocargo!=yes][warning!=yes][fasttraffic!=yes][swimming!=yes][information!=yes]::rk_error,
+node[priority][dismount!=yes][nocargo!=yes][warning!=yes][fasttraffic!=yes][swimming!=yes][information!=yes]::rk_error,
+node[/^(?!(dismount|nocargo|warning|fasttraffic|swimming|information|priority|description|note|fixme|id)$)/]::rk_error,
+node:unconnected[!dismount][!nocargo][!warning][!fasttraffic][!swimming][!information][!priority][!description][!note][!fixme]::rk_error,
+node[id][!dismount][!nocargo][!warning][!fasttraffic][!swimming][!information][!priority][!description][!note][!fixme]::rk_error {
     symbol-shape: circle;
     symbol-size: 34;
     symbol-stroke-width: 4;
@@ -179,8 +191,8 @@ way[prop("rk_error", "default")]::rk_error {
 
 /* ---------------------------------------------------------------------------
  * Warning visualisation. Yellow means "valid, but have a look": a fixme, a redundant
- * "no" on a way, a point without an explicit priority, a warning without a
- * description, or a way hidden on purpose with
+ * "no" on a way, a point without an explicit priority, a warning or information
+ * point without a description, or a way hidden on purpose with
  * disabled:priority.
  *
  * Drawn on its own subpart: JOSM creates one style element per subpart, so a symbol on
@@ -189,11 +201,15 @@ way[prop("rk_error", "default")]::rk_error {
 
 node[fixme]::rk_warning,
 node[warning=yes][!description]::rk_warning,
+node[warning=yes][description=""]::rk_warning,
+node[information=yes][!description]::rk_warning,
+node[information=yes][description=""]::rk_warning,
 node[dismount=yes][!priority]::rk_warning,
 node[nocargo=yes][!priority]::rk_warning,
 node[warning=yes][!priority]::rk_warning,
 node[fasttraffic=yes][!priority]::rk_warning,
-node[swimming=yes][!priority]::rk_warning {
+node[swimming=yes][!priority]::rk_warning,
+node[information=yes][!priority]::rk_warning {
     symbol-shape: circle;
     symbol-size: 28;
     symbol-stroke-width: 3;

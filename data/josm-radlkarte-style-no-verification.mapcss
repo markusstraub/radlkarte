@@ -59,13 +59,14 @@ way[boundary=radlkarte_region] {
     dashes: 15,10;
 }
 
-node[dismount=yes] {
-    icon-image: "presets/vehicle/restriction/bicycle.svg";
+/* later rules win: ordered from lowest to highest precedence */
+node[information=yes] {
+    icon-image: "presets/misc/information/information.svg";
     text: auto;
 }
 
-node[nocargo=yes] {
-    icon-image: "presets/vehicle/restriction/maxlength.svg";
+node[swimming=yes] {
+    icon-image: "presets/shop/swimming_pool.svg";
     text: auto;
 }
 
@@ -79,8 +80,13 @@ node[fasttraffic=yes] {
     text: auto;
 }
 
-node[swimming=yes] {
-    icon-image: "presets/shop/swimming_pool.svg";
+node[dismount=yes] {
+    icon-image: "presets/vehicle/restriction/bicycle.svg";
+    text: auto;
+}
+
+node[nocargo=yes] {
+    icon-image: "presets/vehicle/restriction/maxlength.svg";
     text: auto;
 }
 

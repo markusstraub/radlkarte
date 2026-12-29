@@ -57,11 +57,27 @@ def test_unknown_point_attributes_are_reported():
 
 
 def test_all_documented_point_attributes_are_known():
-    feature = point(
-        id=1, dismount="yes", nocargo="yes", warning="yes", fasttraffic="yes",
-        swimming="yes", priority="0", description="Engstelle",
-    )
-    assert prepare_network.validate_point_properties(feature) == []
+    for key in ("dismount", "nocargo", "warning", "fasttraffic", "swimming", "information"):
+        feature = point(id=1, priority="0", description="Engstelle", **{key: "yes"})
+        assert prepare_network.validate_point_properties(feature) == []
+
+
+def test_several_types_on_one_point_are_reported():
+    """Even dismount and nocargo must not be combined."""
+    assert prepare_network.validate_point_properties(point(nocargo="yes", dismount="yes")) == [
+        "several types: dismount, nocargo (only one is allowed)"
+    ]
+    feature = point(information="yes", swimming="yes", warning="yes", description="x")
+    assert prepare_network.validate_point_properties(feature) == [
+        "several types: warning, swimming, information (only one is allowed)"
+    ]
+
+
+def test_type_with_invalid_value_does_not_count_as_several_types():
+    feature = point(dismount="yes", nocargo="no")
+    assert prepare_network.validate_point_properties(feature) == [
+        "nocargo=no (only 'yes' is allowed)"
+    ]
 
 
 def test_note_and_fixme_are_allowed_on_points_and_ways():
@@ -73,12 +89,12 @@ def test_note_and_fixme_are_allowed_on_points_and_ways():
 
 def test_description_without_a_type_is_reported():
     assert prepare_network.validate_point_properties(point(description="Engstelle")) == [
-        "description without a type (dismount, nocargo, warning, fasttraffic, swimming)"
+        "description without a type (dismount, nocargo, warning, fasttraffic, swimming, information)"
     ]
 
 
 def test_priority_without_a_type_is_reported():
-    types = "(dismount, nocargo, warning, fasttraffic, swimming)"
+    types = "(dismount, nocargo, warning, fasttraffic, swimming, information)"
     assert prepare_network.validate_point_properties(point(priority="1")) == [
         f"priority without a type {types}"
     ]
@@ -157,6 +173,21 @@ def test_features_without_attributes_are_reported():
         for properties in (None, {}, {"id": 1}):
             feature = {"geometry": {"type": geometry_type}, "properties": properties}
             assert validate(feature) == ["no attributes"]
+
+
+def test_information_must_be_yes():
+    text = "Radweg nach Bratislava"
+    assert prepare_network.validate_point_properties(point(information="yes")) == []
+    assert prepare_network.validate_point_properties(point(information=text)) == [
+        f"information={text} (only 'yes' is allowed)"
+    ]
+
+
+def test_information_is_unknown_on_ways():
+    feature = way(priority="1", stress="1", information="yes")
+    assert prepare_network.validate_way_properties(feature) == [
+        "unknown attributes: information"
+    ]
 
 
 def way(**properties):
@@ -288,13 +319,17 @@ def test_cli_warns_about_redundant_flags_but_succeeds(tmp_path):
 
 def test_point_types_with_value_no_are_errors():
     """Unlike the optional way flags, which tolerate a redundant 'no'."""
-    feature = point(dismount="no", nocargo="no", warning="no", fasttraffic="no", swimming="no")
+    feature = point(
+        dismount="no", nocargo="no", warning="no", fasttraffic="no", swimming="no",
+        information="no",
+    )
     assert prepare_network.validate_point_properties(feature) == [
         "dismount=no (only 'yes' is allowed)",
         "nocargo=no (only 'yes' is allowed)",
         "warning=no (only 'yes' is allowed)",
         "fasttraffic=no (only 'yes' is allowed)",
         "swimming=no (only 'yes' is allowed)",
+        "information=no (only 'yes' is allowed)",
     ]
 
 
@@ -416,4 +451,19 @@ def test_boundary_must_not_be_combined_with_route_attributes():
 def test_boundary_is_unknown_on_points():
     assert prepare_network.validate_point_properties(point(boundary="radlkarte_region")) == [
         "unknown attributes: boundary"
+    ]
+
+
+def test_cli_warns_about_information_points_without_description(tmp_path):
+    source = tmp_path / "input.geojson"
+    write_network(
+        source,
+        located(point(information="yes", priority="1"), 11),
+        located(point(information="yes", priority="1", description=""), 12),
+        located(point(information="yes", priority="1", description="Radweg"), 13),
+        located(point(fasttraffic="yes", priority="1"), 14),
+    )
+    assert cli_warnings(source) == [
+        f"{source}: point id 11: information without description",
+        f"{source}: point id 12: information without description",
     ]
