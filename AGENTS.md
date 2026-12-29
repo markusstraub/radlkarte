@@ -48,8 +48,12 @@ Plain paths pass through either way; always using `--` is the safe habit.
 ## Markdown
 
 All Markdown in this repository must be formatted with [rumdl](https://rumdl.dev):
-run `rumdl fmt <file>` on every Markdown file you change.
+run `npx rumdl fmt <file>` on every Markdown file you change.
 The rules are in `.rumdl.toml`.
+
+`rumdl` is a dev dependency installed by `npm install`, not a global command.
+If `npx` is not available, e.g. in a sandbox that hides Node, run the native binary directly:
+`node_modules/@rumdl/cli-linux-x64/rumdl fmt <file>` (the directory name depends on the platform).
 
 If a file was not formatted before, reformat it in a separate commit without any other changes,
 and add the hash of that commit to `.git-blame-ignore-revs`.
