@@ -13,6 +13,8 @@ The [license of Radlkarte](../LICENSE) does not apply to the following third-par
 ## Icons
 
 - railway icon based on <https://de.m.wikipedia.org/wiki/Datei:Train_Austria.svg>
+- fast traffic icon: car taken from the public domain file
+  <https://commons.wikimedia.org/wiki/File:Gefahrenzeichen_14a.svg>
 - bicycle shop icon based on cart by Alfa Design from
   <a href="https://thenounproject.com/browse/icons/term/cart/" target="_blank" title="cart Icons">Noun
   Project</a> (CC BY 3.0)

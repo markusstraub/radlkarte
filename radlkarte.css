@@ -109,6 +109,7 @@ ul.legend-leftified {
 
 ul.legend li {
   list-style-type: none;
+  display: flow-root; /* keep the floating icon inside its entry */
   margin-bottom: 0.5em;
 }
 

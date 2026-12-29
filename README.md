@@ -23,8 +23,7 @@ See [What to Map](docs/mapping.md#what-to-map) for the target group and what Rad
     - Steep (bristles)
     - Unpaved (dotted lines)
 - Automatically switch to the bicycle routes of the currently viewed region
-- Show problematic points along the route where dismounting
-  or usage of heavy/wide bicycles may not be possible
+- Highlight problems (e.g. dismounting required) and useful information along the route
 - Show POIs relevant for cycling (bike-sharing stations, bicycle shops,..)
 - GPS localization (especially useful for mobile devices)
 - Geocoding (address search)

@@ -905,16 +905,16 @@ function initializeIcons() {
     iconAnchor: [16.5, 14.5],
     popupAnchor: [0, -14.5]
   });
+  rkGlobal.icons.fasttraffic = L.icon({
+    iconUrl: 'css/fasttraffic.svg',
+    iconSize: [33, 29],
+    iconAnchor: [16.5, 14.5],
+    popupAnchor: [0, -14.5]
+  });
   rkGlobal.icons.noCargo = L.icon({
     iconUrl: 'css/nocargo.svg',
     iconSize: [29, 29],
     iconAnchor: [14.5, 14.5],
-    popupAnchor: [0, -14.5]
-  });
-  rkGlobal.icons.noCargoAndDismount = L.icon({
-    iconUrl: 'css/nocargo+dismount.svg',
-    iconSize: [57.7, 29],
-    iconAnchor: [28.85, 14.5],
     popupAnchor: [0, -14.5]
   });
   rkGlobal.icons.redDot = L.icon({
@@ -931,6 +931,18 @@ function initializeIcons() {
   });
   rkGlobal.icons.swimmingSmall = L.icon({
     iconUrl: 'css/swimming_small.svg',
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+    popupAnchor: [0, -5]
+  });
+  rkGlobal.icons.information = L.icon({
+    iconUrl: 'css/information.svg',
+    iconSize: [29, 29],
+    iconAnchor: [14.5, 14.5],
+    popupAnchor: [0, -14.5]
+  });
+  rkGlobal.icons.informationSmall = L.icon({
+    iconUrl: 'css/information_small.svg',
     iconSize: [10, 10],
     iconAnchor: [5, 5],
     popupAnchor: [0, -5]
@@ -991,10 +1003,16 @@ function createProblemMarkersIncludingPopup(geojsonPoint) {
     return undefined;
   }
   let description = getProblemDescriptionText(geojsonPoint.properties);
+  let altText = 'Problemstelle';
+  if (icons.large === rkGlobal.icons.swimming) {
+    altText = 'Bad';
+  } else if (icons.large === rkGlobal.icons.information) {
+    altText = 'Information';
+  }
   let latLng = L.geoJSON(geojsonPoint).getLayers()[0].getLatLng();
   let markers = {
-    lowZoom: createMarkerIncludingPopup(latLng, icons.small, description, 'Problemstelle'),
-    highZoom: createMarkerIncludingPopup(latLng, icons.large, description, 'Problemstelle')
+    lowZoom: createMarkerIncludingPopup(latLng, icons.small, description, altText),
+    highZoom: createMarkerIncludingPopup(latLng, icons.large, description, altText)
   };
   return markers;
 }
@@ -1005,26 +1023,30 @@ function createProblemMarkersIncludingPopup(geojsonPoint) {
  * @return a small and a large icon or undefined if no icons should be used
  */
 function getProblemIcons(properties) {
-  if (properties.swimming === 'yes') {
+  let dismount = properties.dismount === 'yes';
+  let nocargo = properties.nocargo === 'yes';
+  let fasttraffic = properties.fasttraffic === 'yes';
+  let warning = properties.warning === 'yes';
+
+  let problemIcon;
+  if (nocargo) {
+    problemIcon = rkGlobal.icons.noCargo;
+  } else if (dismount) {
+    problemIcon = rkGlobal.icons.dismount;
+  } else if (fasttraffic) {
+    problemIcon = rkGlobal.icons.fasttraffic;
+  } else if (warning) {
+    problemIcon = rkGlobal.icons.warning;
+  } else if (properties.swimming === 'yes') {
     return {
       small: rkGlobal.icons.swimmingSmall,
       large: rkGlobal.icons.swimming
     };
-  }
-
-  let dismount = properties.dismount === 'yes';
-  let nocargo = properties.nocargo === 'yes';
-  let warning = properties.warning === 'yes';
-
-  let problemIcon;
-  if (dismount && nocargo) {
-    problemIcon = rkGlobal.icons.noCargoAndDismount;
-  } else if (dismount) {
-    problemIcon = rkGlobal.icons.dismount;
-  } else if (nocargo) {
-    problemIcon = rkGlobal.icons.noCargo;
-  } else if (warning) {
-    problemIcon = rkGlobal.icons.warning;
+  } else if (properties.information === 'yes') {
+    return {
+      small: rkGlobal.icons.informationSmall,
+      large: rkGlobal.icons.information
+    };
   }
 
   if (problemIcon === undefined) {
@@ -1044,17 +1066,22 @@ function getProblemIcons(properties) {
 function getProblemDescriptionText(properties) {
   let dismount = properties.dismount === 'yes';
   let nocargo = properties.nocargo === 'yes';
+  let fasttraffic = properties.fasttraffic === 'yes';
   let warning = properties.warning === 'yes';
 
   let title = "";
-  if (dismount && nocargo) {
-    title = 'Schiebestelle / untauglich für Spezialräder';
+  if (nocargo) {
+    title = 'Untauglich für Spezialräder';
   } else if (dismount) {
     title = 'Schiebestelle';
-  } else if (nocargo) {
-    title = 'Untauglich für Spezialräder';
+  } else if (fasttraffic) {
+    title = 'Schneller Autoverkehr';
   } else if (warning) {
     title = 'Achtung';
+  } else if (properties.swimming === 'yes') {
+    title = 'Bad';
+  } else if (properties.information === 'yes') {
+    title = 'Information';
   }
 
   const description = properties.description ? `<p>${properties.description}</p>` : "";
