@@ -182,5 +182,5 @@ Errors for points only:
 - `fixme` is set: the element needs to be (re)evaluated or corrected
 - a point with `warning` has no `description`: explain the problem
 - a point with `information` has no `description`: add the information to show
-- a point has no `priority` yet: it is shown with medium prominence until reviewed.
+- a point has no `priority` yet: it is treated like `priority=2` until reviewed.
   `prepare_network.py` only prints the number of these points

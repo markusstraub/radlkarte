@@ -43,7 +43,7 @@ Note, that `yes` is the only legal value.
   should always be combined with the `description` attribute
 
 POIs should also have a priority.
-Without one, they are shown with medium prominence:
+Without one, they are treated like `priority=2` and shown with the lowest prominence:
 
 - `priority`=`0` (highest), `1` (medium), `2` (lowest):
   determines how prominently the point is drawn

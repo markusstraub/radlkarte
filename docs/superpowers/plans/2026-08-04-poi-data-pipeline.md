@@ -53,18 +53,18 @@ Tag-soup flattening moves from the browser to build time.
 
 ## Key design decision: absent `priority` stays absent
 
-The spec says the default for a missing point `priority` is 1.
+The spec says the default for a missing point `priority` is 2.
 That default is applied **in the frontend**, not written into the GeoJSON by `prepare_geojson.py`.
 
 Reason: the spec's Priority section commits area maintainers to reviewing every existing problem
 point in JOSM.
-If the build stamped `priority=1` into the data,
-"not yet reviewed" and "deliberately medium" would become indistinguishable and
+If the build stamped `priority=2` into the data,
+"not yet reviewed" and "deliberately low" would become indistinguishable and
 that review could never be tracked.
 Keeping the attribute absent lets a JOSM MapCSS rule highlight exactly the points still needing
 attention (Task 3).
 
-Consequence for the frontend plan: it must treat missing `priority` on a Point as 1.
+Consequence for the frontend plan: it must treat missing `priority` on a Point as 2.
 
 ## File Structure
 
@@ -287,7 +287,7 @@ def validate_point_properties(feature):
 
     A Point must carry at least one problem attribute with the value 'yes'.
     'priority' is optional: an absent priority means the point has not been
-    reviewed yet and the frontend renders it with medium prominence. It is
+    reviewed yet and the frontend renders it with the lowest prominence. It is
     deliberately not filled in here, so that unreviewed points stay
     recognisable in JOSM.
 
@@ -537,7 +537,7 @@ add after the `warning` entry:
 
 ```markdown
 - `speed100`=`yes`: Freilandstraße with a 100 km/h speed limit and no separate cycling infrastructure
-- `priority`=`0` | `1` | `2` (optional): how prominently the problem icon is drawn — `0` shows it from low zoom levels at full size, `2` only when zoomed in close. If absent the map treats it as `1`; unreviewed points are highlighted in JOSM by the MapCSS style.
+- `priority`=`0` | `1` | `2` (optional): how prominently the problem icon is drawn — `0` shows it from low zoom levels at full size, `2` only when zoomed in close. If absent the map treats it as `2`; unreviewed points are highlighted in JOSM by the MapCSS style.
 ```
 
 - [ ] **Step 6: Commit**
@@ -1643,7 +1643,7 @@ If Step 2 showed no duplicates, that is a finding to escalate, not a pass.
   feature properties `osmType`, `osmId`, `dataDate`, `name`, `address`, `website`, `openingHours`,
   `phone`, `operator`, and for transit `transitType` + `lines[{ref, colour}]`.
   It must:
-  - default a Point's missing `priority` to 1;
+  - default a Point's missing `priority` to 2;
   - append `;PH off` to a `bicycleShop`'s `openingHours` when it contains no `PH` rule,
     before evaluating — that hack lives in `radlkarte.js:465-468` today
     and deliberately stays client-side;

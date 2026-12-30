@@ -674,7 +674,7 @@ when every layer of the stack is replaced at once.
   TypeScript and a build step raise the bar for casual code contributions.
   Data contributors, who work in JOSM, are unaffected.
 - **Problem icons are quieter at cutover.**
-  Every existing problem point without an explicit `priority` defaults to 1,
+  Every existing problem point without an explicit `priority` defaults to 2 (lowest),
   so some icons visible at overview zooms today disappear
   until area maintainers set `priority` in JOSM.
   Intended, but it depends on other people's work and lands as a visible change for users,

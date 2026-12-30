@@ -77,7 +77,7 @@ def validate_point_properties(feature):
     allowed per point.
 
     'priority' is optional: an absent priority means the point has not been
-    reviewed yet and the frontend renders it with medium prominence. It is
+    reviewed yet and the frontend renders it like priority=2. It is
     deliberately not filled in here, so that unreviewed points stay
     recognisable in JOSM.
 
