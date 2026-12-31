@@ -5,9 +5,12 @@ For the available attributes and their meaning see [route data](route-data.md).
 
 ## Setup
 
-1. [Install JOSM](https://josm.openstreetmap.de)
-2. Get the Radlkarte files and tools as described in [development](development.md)
-3. In JOSM go to `Edit > Preferences… > Map Paint Styles` and add one or both styles,
+1. [Fork](https://github.com/markusstraub/radlkarte/fork) and clone Radlkarte,
+   including all its existing networks
+   (or [download](https://github.com/markusstraub/radlkarte/archive/refs/heads/main.zip) it,
+   if you will send your changes to a region maintainer instead of creating a pull request)
+2. [Install JOSM](https://josm.openstreetmap.de)
+3. In JOSM go to `Edit > Preferences > Map Paint Styles` and add one or both styles,
    but only activate one of them at a time:
    - [josm-radlkarte-style.mapcss](../data/josm-radlkarte-style.mapcss) for editing Radlkarte files.
      It highlights [errors and warnings](#errors-and-warnings),
@@ -15,7 +18,7 @@ For the available attributes and their meaning see [route data](route-data.md).
    - [josm-radlkarte-style-no-verification.mapcss](../data/josm-radlkarte-style-no-verification.mapcss)
      for working with plain OSM data.
      It shows routes, points and `fixme`, but does not highlight mistakes.
-4. Optional: add the styles to the toolbar in `Edit > Preferences… > Toolbar` to turn them on
+4. *Optional:* add the styles to the toolbar in `Edit > Preferences > Toolbar` to turn them on
    and off with a single click.
 
 Due to limitations in the JOSM painting styles extra line attributes are shown differently than on
@@ -34,13 +37,19 @@ the website:
    which contains errors such as `stress=4`
 2. Edit routes and fix highlighted [errors and warnings](#errors-and-warnings)
 3. Save the result as `GeoJSON` (not as `.osm`!)
-4. Prepare (minify, add bbox,..) the .geojson with the [development tools](development.md):
-   `./data/prepare_network.py [path to GeoJSON file]`.
+4. Prepare (minify, add bbox,..) the .geojson with the Python script:
+   [`prepare_network.py <file>`](../data/prepare_network.py).
    This overwrites the file, even if errors are reported,
    so that you can look up the reported ids in it.
    Reload it in JOSM before you continue editing, otherwise you overwrite the prepared version.
 5. If errors were reported, fix them in JOSM, then save and run the script again
 6. Commit and push to `git` and create a pull request
+
+> [!TIP]
+> Not comfortable with Python or git?
+> Send the edited file to a region maintainer instead.
+> If you don't want to install JOSM either,
+> a screenshot and a description of your addition are also very welcome!
 
 ## How and What to Map
 
@@ -81,7 +90,7 @@ Some subjectivity is unavoidable, but ratings should be as objective and compara
 | --- | --- | --- | --- |
 | `0` | dark blue (calm) | paths separated from motor traffic, or roads with very few and slow motor vehicles | cycle paths, pedestrian zones (even if many pedestrians may slow you down) |
 | `1` | light blue (medium) | mixed traffic with a moderate amount of slow motor vehicles, or separated paths that still have many danger spots with motor vehicles | 30 kph zones where the limit is mostly respected, cycle paths with many driveways and crossings |
-| `2` | orange (stressful) | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/oesterreich/abstand-zur-tuerzone-macht-sicher) | 30 kph zones with cut-through traffic, cycle lanes right next to parked cars, country roads |
+| `2` | orange (stressful) | segments that are needed for a complete network, but are unpleasant, e.g. due to heavy motor traffic or [cramped conditions](https://www.radlobby.at/abstand) | 30 kph zones with cut-through traffic, cycle lanes right next to parked cars, country roads |
 
 #### Priority
 

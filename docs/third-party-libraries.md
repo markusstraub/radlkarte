@@ -19,8 +19,8 @@ The [license of Radlkarte](../LICENSE) does not apply to the following third-par
   <a href="https://thenounproject.com/browse/icons/term/cart/" target="_blank" title="cart Icons">Noun
   Project</a> (CC BY 3.0)
 - bicycle repair station icon based on icon taken from the
-  [OpenStreetMap-carto](https://github.com/gravitystorm/openstreetmap-carto) style licensed under
-  CC0 public domain
+  [OpenStreetMap-carto](https://github.com/openstreetmap-carto/openstreetmap-carto) style licensed
+  under CC0 public domain
 - bicycle tube vending icon based on icon taken from
   <https://github.com/cyclosm/cyclosm-cartocss-style> licensed under BSD-3-Clause license
 - bicycle pump icon based on icon from <https://github.com/osmandapp/OsmAnd-resources>
