@@ -1,16 +1,78 @@
 # Mapping
 
-How to edit the Radlkarte route data with JOSM.
+This document explains how to contribute to the Radlkarte route data.
+Before you start, read [how and what to map](#how-and-what-to-map) to learn which routes
+and points belong on the map and how to rate them.
 For the available attributes and their meaning see [route data](route-data.md).
 
-## Setup
+## Ways to Contribute
 
-1. [Fork](https://github.com/markusstraub/radlkarte/fork) and clone Radlkarte,
-   including all its existing networks
-   (or [download](https://github.com/markusstraub/radlkarte/archive/refs/heads/main.zip) it,
-   if you will send your changes to a region maintainer instead of creating a pull request)
-2. [Install JOSM](https://josm.openstreetmap.de)
-3. In JOSM go to `Edit > Preferences > Map Paint Styles` and add one or both styles,
+There are three ways to contribute, pick the one that suits you best:
+
+| Way | You need | You deliver |
+| --- | --- | --- |
+| [Describe your suggestion](#describe-your-suggestion) | nothing special | screenshots, text, .. |
+| [Edit in JOSM](#edit-in-josm) | JOSM | an edited GeoJSON file |
+| [Create a pull request](#create-a-pull-request) | JOSM, Python, git, GitHub account | a pull request |
+
+### Describe Your Suggestion
+
+Send your suggestion to a regional maintainer
+(see *Kontakt* on [radlkarte.at](https://www.radlkarte.at)),
+in whatever form is easiest for you, e.g. a screenshot of the map with the route drawn on it,
+or a textual description.
+The maintainer then adds it to the map.
+
+### Edit in JOSM
+
+1. [Download](https://github.com/markusstraub/radlkarte/archive/refs/heads/main.zip)
+   and unzip Radlkarte, including all its existing networks.
+   Do this each time you start editing, so that your file does not miss changes made by others
+2. [Install JOSM](https://josm.openstreetmap.de) and [add the map styles](#josm-map-styles)
+3. In JOSM open the network of a region, `data/radlkarte-<region>.geojson`
+4. Edit routes and fix highlighted [errors and warnings](#errors-and-warnings)
+5. Save the result as `GeoJSON` (not as `.osm`!)
+6. Send the file with a short summary of what you changed to a regional maintainer
+   (see *Kontakt* on [radlkarte.at](https://www.radlkarte.at))
+
+### Create a Pull Request
+
+This requires Python, git and a GitHub account in addition to JOSM.
+
+1. [Fork](https://github.com/markusstraub/radlkarte/fork) and clone Radlkarte (only once)
+2. [Sync your fork](#sync-your-fork) and create a new branch: `git switch -c <branch>`
+3. Edit the network in JOSM as described in steps 2 to 5 of [Edit in JOSM](#edit-in-josm)
+4. Prepare (minify, add bbox,..)
+   and validate the .geojson with the Python script
+   [`prepare_network.py`](../data/prepare_network.py).
+   Run it as `./data/prepare_network.py <file>` in the root folder.
+   This overwrites the file, even if errors are reported,
+   so that you can look up the reported ids in it.
+5. If errors were reported, fix them in JOSM, then save and run the script again
+6. *Optional:* preview the result on your computer as described in [development](development.md)
+7. Commit and push to `git` and create a pull request with a short summary of what you changed
+
+#### Sync Your Fork
+
+Your fork does not receive changes made in Radlkarte automatically.
+Sync it each time before you start editing, to avoid conflicts with changes made by others:
+
+1. Open your fork on GitHub, make sure that the `main` branch is selected,
+   and click `Sync fork > Update branch`
+
+2. Get the changes onto your computer:
+
+   ```shell
+   git switch main
+   git pull
+   ```
+
+This works smoothly as long as you never commit to `main` directly,
+but use a new branch for each pull request.
+
+## JOSM Map Styles
+
+1. In JOSM go to `Edit > Preferences > Map Paint Styles` and add one or both styles,
    but only activate one of them at a time:
    - [josm-radlkarte-style.mapcss](../data/josm-radlkarte-style.mapcss) for editing Radlkarte files.
      It highlights [errors and warnings](#errors-and-warnings),
@@ -18,38 +80,20 @@ For the available attributes and their meaning see [route data](route-data.md).
    - [josm-radlkarte-style-no-verification.mapcss](../data/josm-radlkarte-style-no-verification.mapcss)
      for working with plain OSM data.
      It shows routes, points and `fixme`, but does not highlight mistakes.
-4. *Optional:* add the styles to the toolbar in `Edit > Preferences > Toolbar` to turn them on
+2. *Optional:* add the styles to the toolbar in `Edit > Preferences > Toolbar` to turn them on
    and off with a single click.
 
+To try out the highlighting open [radlkarte-example.geojson](../data/radlkarte-example.geojson),
+which contains errors such as `stress=4`.
+
 Due to limitations in the JOSM painting styles extra line attributes are shown differently than on
-the website:
+Radlkarte:
 
 | Line attribute | Visualization |
 | --- | --- |
 | `steep=yes` | magenta casing |
 | `unpaved=yes` | green casing |
 | `boundary=radlkarte_region` | violet dashed line |
-
-## Editing Workflow
-
-1. Load an existing Radlkarte `GeoJSON` file, or create a new layer.
-   To try out the highlighting use [radlkarte-example.geojson](../data/radlkarte-example.geojson),
-   which contains errors such as `stress=4`
-2. Edit routes and fix highlighted [errors and warnings](#errors-and-warnings)
-3. Save the result as `GeoJSON` (not as `.osm`!)
-4. Prepare (minify, add bbox,..) the .geojson with the Python script:
-   [`prepare_network.py <file>`](../data/prepare_network.py).
-   This overwrites the file, even if errors are reported,
-   so that you can look up the reported ids in it.
-   Reload it in JOSM before you continue editing, otherwise you overwrite the prepared version.
-5. If errors were reported, fix them in JOSM, then save and run the script again
-6. Commit and push to `git` and create a pull request
-
-> [!TIP]
-> Not comfortable with Python or git?
-> Send the edited file to a region maintainer instead.
-> If you don't want to install JOSM either,
-> a screenshot and a description of your addition are also very welcome!
 
 ## How and What to Map
 
