@@ -1,7 +1,16 @@
 # Radlkarte 2026 — Design
 
-Date: 2026-08-02 Status: approved, ready for implementation planning Supersedes:
-`docs/RADLKARTE_2026_DRAFT_SPEC.md`
+Date: 2026-08-02
+
+Status: approved, ready for implementation planning
+
+Supersedes: `docs/RADLKARTE_2026_DRAFT_SPEC.md`
+
+This document holds the reasoning and implementation details of the rewrite.
+The decisions and the intended behaviour are defined in [website](../../website.md),
+[architecture](../../architecture.md),
+[route data](../../route-data.md) and [mapping](../../mapping.md).
+They win over this document if they disagree.
 
 ## Goal
 
@@ -26,8 +35,9 @@ In scope:
 - Seamless loading of all areas at once; region concept removed from data and state
 - Vector base map (OpenFreeMap Positron) alongside the existing raster layers
 - Problem-icon priorities
-- New Tempo-100 Freilandstraße problem type
+- New problem type `fasttraffic`
 - Hillshading
+- German and English user interface, see "Translations" below
 - POI pipeline rework: dedupe across overlapping bboxes, native MapLibre rendering
 - Vite + TypeScript build, npm dependencies
 - CI deploy to the Debian server; structural fix for stale caching
@@ -44,12 +54,13 @@ Out of scope, deliberately:
   Needs a graph build step and its own UI.
   Own spec, later.
 - **Sidebar UX redesign.**
-  The sidebar is reimplemented, but its structure and content stay as they are.
+  The sidebar is reimplemented and translated, but its structure and content stay as they are.
   Changing engine and UX simultaneously would make regressions impossible to attribute.
 
 ## Feature parity
 
-Everything below exists today and must still work after the rewrite:
+Everything below exists today and must still work after the rewrite.
+The attributes are specified in [route data](../../route-data.md):
 
 - Route network: `stress` → colour, `priority` → line width
   - dashed for `unpaved=yes`
@@ -115,7 +126,7 @@ A sub-second penalty on initial load is explicitly accepted.
   Accepted, but it is a hard failure mode and should be watched after cutover.
 - **Bundle size**: `maplibre-gl` is ~245 KB gzipped,
   against ~42 KB for Leaflet and ~82 KB for OpenLayers.
-  Set against 588 KB of GeoJSON this is material but not dominant.
+  Set against 610 KB of GeoJSON this is material but not dominant.
 - MapLibre is ESM-only, which the Vite build handles.
 
 **Alternatives considered and rejected:**
@@ -150,8 +161,7 @@ Added: `maplibre-gl`.
 Kept but moved to npm: `opening_hours`.
 
 TypeScript is chosen for a rewrite of this size: the GeoJSON property vocabulary
-(`priority`, `stress`, `oneway`, `steep`, `unpaved`, `disabled:priority`, `boundary`, `dismount`,
-`nocargo`, `warning`, `fasttraffic`, `swimming`, `information`, `description`, `note`, `fixme`)
+(see [route data](../../route-data.md))
 and the MapLibre style API both benefit from compile-time checking.
 The cost is a higher barrier for casual contributors, who today can edit a single plain `.js` file.
 This is accepted; data contributors work in JOSM and are unaffected.
@@ -171,13 +181,12 @@ and `download_pois_from_osm.py` keep their current roles; `merge_pois.py` is new
 
 ### Network data loading
 
-All 8 region GeoJSONs
-(`bruckleitha`, `klagenfurt`, `linz`, `noe-suedost`, `rheintal`, `steyr`, `stpoelten`, `wien`)
-are fetched in parallel on load and merged into one MapLibre GeoJSON source,
-appended via `setData` as each response arrives.
+All 9 region GeoJSONs (`bruckleitha`, `klagenfurt`, `krems`, `linz`, `noe-suedost`, `rheintal`,
+`steyr`, `stpoelten`, `wien`) are fetched in parallel on load
+and merged into one MapLibre GeoJSON source, appended via `setData` as each response arrives.
 Nothing is ever unloaded.
 
-Measured cost: 588 KB gzipped for all 8 regions (385 KB brotli); Wien alone is 167 KB.
+Measured cost: 610 KB gzipped for all 9 regions (386 KB brotli); Wien alone is 170 KB.
 For comparison, one screenful of raster base map tiles is 400–800 KB.
 Total network data therefore costs roughly the same
 as a single screen of the base map the user downloads anyway.
@@ -185,10 +194,10 @@ as a single screen of the base map the user downloads anyway.
 **This depends on compression, which is currently not enabled for GeoJSON**
 (see "Caching and compression" below — today Wien is served as 1.1 MB uncompressed).
 Enabling it is a prerequisite for this loading strategy, not an optimisation: without compression,
-eager-loading all areas would put 3.4 MB on the wire.
+eager-loading all areas would put 3.5 MB on the wire.
 
 On-demand loading by bounding box was considered and rejected:
-it saves at most ~420 KB in the best case and nothing when zoomed out to Austria,
+it saves at most ~440 KB in the best case and nothing when zoomed out to Austria,
 while adding viewport-intersection tests, partial-data edge cases,
 and a milder version of the pop-in the rewrite is meant to eliminate.
 
@@ -200,7 +209,7 @@ drop the hint and render regions in arrival order.
 Per-region files are retained rather than merged in CI.
 They match the authoring model
 (one person responsible per area)
-and give per-region cache invalidation — a Wien edit does not invalidate the other seven downloads.
+and give per-region cache invalidation — a Wien edit does not invalidate the other eight downloads.
 
 `radlkarte-rendertest.geojson` and `radlkarte-example.geojson` are development fixtures
 and must not enter the merged production source.
@@ -273,6 +282,9 @@ A new post-processing step, `merge_pois.py`, runs after download:
 3. **Emit** one region-agnostic GeoJSON per POI type into `data/pois/`,
    e.g. `data/pois/bicycleShop.geojson`.
 
+The properties of each feature are listed in
+[Points of Interest from OpenStreetMap](../../architecture.md#points-of-interest-from-openstreetmap).
+
 POI data is not committed to git.
 Raw Overpass responses remain a local cache on the server.
 
@@ -293,19 +305,26 @@ opacity and zoom thresholds instead of nested expressions.
 
 - **Stress → colour**: `["match", ["get","stress"], …]` over the existing three colours
   (`#004B67`, `#51A4B6`, `#FF6600`).
+
 - **Priority → width**: per-layer zoom interpolation preserving the current `lineWidthFactor`
   values.
+
 - **Zoom visibility**: `priorityFullVisibleFromZoom`
   and `priorityReducedVisibilityFromZoom` become per-layer opacity `step` expressions.
+  The zoom levels are defined in [Routes](../../website.md#routes).
+
 - **`unpaved`**: a separate dashed line layer.
   MapLibre's `line-dasharray` units are multiples of line width,
   so the dash pattern scales with zoom automatically
   and the manual pixel-dash computation in `getUnpavedDashStyle` disappears.
+
 - **`steep`**: the same technique as today —
   a wider dashed line beneath the main line producing the bristle comb.
+
 - **`oneway`**: a `symbol` layer with `symbol-placement: "line"`.
   Arrows follow line direction natively and respace on zoom.
   This removes both `leaflet.polylineDecorator` and `turf`.
+
 - **Problem icons and POIs**: symbol layers.
   The ~30 existing SVGs are registered at runtime with `map.addImage()`;
   at this count a generated sprite sheet is not worth the toolchain.
@@ -340,112 +359,57 @@ Austrian, free, no key, and consistent with the existing basemap.at Luftbild usa
 
 ### Priority
 
-Point features gain an explicit `priority` attribute (0/1/2), the same vocabulary as line segments,
-authored in JOSM.
+Point features gain an explicit `priority` attribute, authored in JOSM.
+The following documents specify it and win over this document if they disagree:
 
-These point categories and rules are easy to lose in the rewrite and are called out here
-because `getProblemIcons` (`radlkarte.js`) is where the outgoing frontend implements them:
+- [Points of Interest](../../route-data.md#points-of-interest-points): point types, attributes,
+  and the default for points without a `priority`
+- [Choosing Priority of Points of Interest](../../mapping.md#choosing-priority-of-points-of-interest):
+  which priority to choose
+- [Errors and Warnings](../../mapping.md#errors-and-warnings):
+  what `prepare_network.py` and the JOSM style report
 
-- **`swimming=yes`** is a rendered point category with its own icon (`css/swimming.svg`),
-  not a problem type.
-  It takes `description` and `priority` like any other point.
+What the frontend has to do beyond that is easy to lose in the rewrite,
+because the outgoing frontend implements it in `getProblemIcons` (`radlkarte.js`):
 
-  Renamed from `leisure=swimming_pool` so
-  that every Radlkarte attribute uses the same yes-flag format instead of borrowing an OSM tag.
-  The outgoing frontend and the seven Klagenfurt bathing spots
-  (`radlkarte-klagenfurt.geojson` ids 452-458) were switched together ahead of the cutover.
-  `leisure` is no longer a known attribute, `prepare_network.py` reports it as an error.
-
-- **`information=yes`** is a rendered point category with its own icon, for neutral,
-  useful information, not a problem type.
-  It takes `description` and `priority` like any other point.
-
-- **A point with several types** is a validation error.
+- `swimming` and `information` are rendered with their own icons, but are not problem types.
+- A point with several types is a validation error.
   Until it is fixed it gets one icon and one popup title, the first match of: `nocargo`, `dismount`,
   `fasttraffic`, `warning`, `swimming`, `information`.
   Neither a neutral note nor a bathing spot may hide a problem.
 
-See below for how `prepare_network.py` validates points.
+Lines have similar exceptions:
+[hidden lines](../../route-data.md#routes-lines)
+and [region boundaries](../../route-data.md#region-boundaries-lines) must not be rendered,
+and [internal notes](../../route-data.md#internal-notes-for-maintainers-lines-and-points) must not
+be shown, neither for lines nor for points.
+Lines without a valid `priority` and `stress` are not rendered either.
 
-Derivation from the nearest line segment was considered and rejected —
+Deriving the priority from the nearest line segment was considered and rejected —
 it is fragile where routes of different priority meet at junctions,
 and gives the mapper no way to override a bad guess.
-
-Required changes: `data/josm-radlkarte-style.mapcss` gains visual feedback for the attribute,
-and `prepare_network.py` validates it.
-When the attribute is absent the default is 1 (medium prominency).
-
-**The attribute specification is `docs/route-data.md`.**
-It defines the names, allowed values and meaning of all route data attributes,
-and wins over this document if they disagree.
-
-**Point validation is strict.** These are errors:
-
-- a known attribute with a bad value (`warning=2`, `priority=-1`, `swimming=pool`)
-- any unknown attribute, i.e. anything but `dismount`, `nocargo`, `warning`, `fasttraffic`,
-  `swimming`, `information`, `priority`, `description`, `note`, `fixme` and the generated `id`.
-  Typical cases are typos, way attributes such as `stress` on a node, and leftover OSM tags.
-- a `priority` or `description` without a type, i.e. without any of the first six attributes
-- several types on one point, even `dismount` and `nocargo` (since 2026-12-29).
-  16 existing points combine these two and have to be cleaned up by the area maintainers.
-- no attributes at all, apart from the generated `id`
-
-`note` and `fixme` are allowed on points and ways with any value.
-They are remarks for maintainers and must not be shown on the website.
-
-The six types must be `yes` or absent; an explicit `no` is an error too.
-
-A `warning` or `information` point without a `description` causes a warning,
-because the generic icon alone does not tell users what the problem or information is.
-
-An earlier version only checked the values of known attributes, to keep existing leftovers quiet.
-The strict rule was chosen deliberately on 2026-12-25: it reports about 330 existing points,
-which have to be cleaned up by the area maintainers.
 
 **Consequence: this is a data migration, done by hand.**
 Only a few existing problem points carry the attribute
 (mainly in Wien, as of 2026-12-27),
-so all others fall back to priority 1 and pick up that level's higher zoom threshold
-and smaller icon.
+so all others fall back to the default, the lowest prominence,
+and pick up that level's higher zoom threshold and smaller icon.
 Icons that are visible at overview zooms today will not appear
-until someone raises them to 0 explicitly.
-This is intended — the default should be the middle of the range, not the loudest —
+until someone raises their priority explicitly.
+This is intended — a point should only be prominent if someone decided so —
 but it means the person responsible for each area has to review their problem points in JOSM
 and set `priority` where the fallback is wrong.
 The work is per-area and can proceed gradually after cutover; it does not block the rewrite,
 and no migration script is appropriate,
 since only the area maintainer can judge which spots deserve prominence.
 
-**Way validation also checks presence.**
-A way carrying any of `priority`, `stress`, `oneway`,
-`steep` or `unpaved` must have both `priority` and `stress`, each `0`, `1` or `2`;
-without them the segment does not render.
-The three optional flags must be `yes` or absent.
-Unlike for points, an explicit `no` only causes a warning.
-Ways without any attributes are errors.
-Any attribute other than these five, `disabled:priority`, `boundary`, `note`,
-`fixme` and the generated `id` is an error, also on ways that are no routes.
-
-**`disabled:priority` hides a way on purpose**, e.g. for a temporary removal.
-A way with `disabled:priority` and no `priority` must not be rendered.
-It may lack `priority` and `stress` without causing an error,
-but each hidden way is logged as a warning so that it is not forgotten.
-Having both `priority` and `disabled:priority` on a way is contradictory and therefore an error.
-
-**`boundary=radlkarte_region` marks the border between two Radlkarte regions.**
-It replaces `boundary=political` and `border_type=territorial`, and is only allowed on ways.
-Apart from `note`, `fixme` and the generated `id` it must not be combined with other attributes.
-Such ways are reference geometry for maintainers and must not be rendered on the website.
-The borders in Wien and Bruck/Leitha are already retagged, those in NÖ Südost are not yet.
-
-All errors in all given files are reported before the script exits non-zero.
-Files are still written, so that newly assigned ids in the report can be looked up.
-The mapcss style highlights the same errors in red and the warnings in yellow, where `fixme`,
-points without a `priority` and `warning` or `information` points without a `description` also count
-as warnings.
-
-`data/josm-radlkarte-style-no-verification.mapcss` is a variant that does not highlight errors
-and warnings except `fixme`, for working with regular OSM data.
+**Strict validation was chosen deliberately** on 2026-12-25.
+An earlier version only checked the values of known attributes, to keep existing leftovers quiet.
+The strict rules report about 330 existing points,
+which have to be cleaned up by the area maintainers.
+The same goes for 16 points that combine `dismount` and `nocargo`,
+which is an error since 2026-12-29, and for the region borders in NÖ Südost,
+which still use the old boundary attributes.
 
 ### Visual treatment
 
@@ -458,8 +422,7 @@ while keeping everything findable close up.
 
 ### New problem type
 
-`fasttraffic` — road shared with fast motor traffic (e.g. a 100 km/h speed limit)
-and without separate cycling infrastructure.
+`fasttraffic`, see [Points of Interest](../../route-data.md#points-of-interest-points).
 It was called `speed100` until 2026-12-27, renamed so that it does not refer to a specific limit.
 Requires a new icon, a new attribute recognised by `prepare_network.py` and the mapcss style,
 a symbol layer, and popup text.
@@ -475,10 +438,25 @@ Hand-rolled: a tab strip plus panes overlaid on the map.
 It does not need to be a map control,
 so replacing `leaflet-sidebar-v2` costs roughly 100 lines of TypeScript and CSS.
 The existing German content (Übersicht/Legende, News, Info, Download, Kontakt, Datenschutz) moves
-over unchanged.
+over unchanged and is the source for the translations.
 
 The Übersicht pane's list of covered cities becomes the area navigation:
 clicking an entry flies the map to that area's center.
+
+### Translations
+
+The website is available in German and English.
+The browser settings determine the initial language: German if preferred there, otherwise English.
+Users can switch the language at any time.
+The language is not part of the permalink.
+
+All texts of the user interface are kept separate from the code, one set per language,
+so that adding a language does not require code changes.
+This includes the sidebar, legend, popup titles, layer names, error messages and opening hours
+(the `opening_hours` library can format them in several languages).
+
+These stay in German for now: the `description` of Radlkarte points, news and legal texts.
+Names and addresses from OpenStreetMap are shown as they are.
 
 ### Address search
 
@@ -514,6 +492,15 @@ self-hosting Photon on an Austria extract is possible on the existing Debian ser
 noted as an escape hatch, not planned work.
 
 Switching also removes the OpenCage API key currently committed in the client bundle.
+
+### POI popups and gray icons
+
+The rules are defined in [Other Points](../../website.md#other-points).
+Details for the implementation:
+
+- For bicycle shops the frontend appends `;PH off` to opening hours without a `PH` rule
+  before evaluating them.
+- Other POIs without opening hours count as open.
 
 ### URL hash
 
@@ -572,9 +559,9 @@ but that type was never added to `AddOutputFilterByType` or to the expires confi
 so GeoJSON falls through both lists.
 
 **Compression.**
-`radlkarte-wien.geojson` is served as 1.1 MB uncompressed where it would be 167 KB gzipped —
-a 6.6× reduction.
-Across all regions, 3.4 MB versus 588 KB.
+`radlkarte-wien.geojson` is served as 1.1 MB uncompressed where it would be 170 KB gzipped —
+a 6.4× reduction.
+Across all regions, 3.5 MB versus 610 KB.
 This should be fixed on the live site immediately; it does not depend on the rewrite,
 and the rewrite's eager-loading strategy depends on it.
 
@@ -645,8 +632,8 @@ Acceptance checks:
 **pytest** (existing suite in `data/test/`, extended): coverage for `merge_pois.py`,
 with emphasis on deduplication across overlapping bounding boxes —
 the failure most likely to go unnoticed, since duplicates render as plausible-looking extra markers.
-Also the point and way attribute validation in `prepare_network.py`,
-including the warnings about redundant `no` values on ways and the exit code.
+Also the [point and way attribute validation](../../mapping.md#errors-and-warnings) in
+`prepare_network.py`, including the warnings about redundant `no` values on ways and the exit code.
 
 **Vitest** for pure TypeScript logic: hash parse/serialise including the legacy region redirect,
 region derivation from map center, Photon result normalisation and deduplication,
@@ -674,9 +661,9 @@ when every layer of the stack is replaced at once.
   TypeScript and a build step raise the bar for casual code contributions.
   Data contributors, who work in JOSM, are unaffected.
 - **Problem icons are quieter at cutover.**
-  Every existing problem point without an explicit `priority` defaults to 2 (lowest),
-  so some icons visible at overview zooms today disappear
-  until area maintainers set `priority` in JOSM.
+  Every existing problem point without an explicit `priority` gets the
+  [default](../../route-data.md#points-of-interest-points), the lowest prominence, so some icons
+  visible at overview zooms today disappear until area maintainers set `priority` in JOSM.
   Intended, but it depends on other people's work and lands as a visible change for users,
   so it needs announcing rather than shipping silently.
 

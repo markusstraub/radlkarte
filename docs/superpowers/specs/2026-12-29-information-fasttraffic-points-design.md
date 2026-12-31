@@ -16,11 +16,11 @@ Both become fully usable on the live Leaflet site, ahead of the 2026 rewrite.
 | Icon | red warning triangle with an oncoming car and converging speed lines | blue rounded square with a white "i" |
 | Below zoom 14 | red dot | small blue square |
 | Popup title | Schneller Autoverkehr | Information |
-| Without `description` | fine | warning (script and JOSM style), as for `warning` |
 
-- `yes` is the only legal value of both, `priority` and `description` work as for all other types.
-- Several types on one point are an error in the validator and the JOSM style,
-  even `dismount` and `nocargo`.
+- Attributes and allowed values:
+  see [Points of Interest](../../route-data.md#points-of-interest-points).
+- Validation: see [Errors and Warnings](../../mapping.md#errors-and-warnings).
+- Several types on one point are an error.
   On the website such a point gets one icon and one title, the first match of: `nocargo`,
   `dismount`, `fasttraffic`, `warning`, `swimming`, `information`.
   Neither a neutral note nor a bathing spot may hide a problem.

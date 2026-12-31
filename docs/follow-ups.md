@@ -95,10 +95,8 @@ Worth one small commit, not more:
 
 ### `docs/RADLKARTE_2026_DRAFT_SPEC.md` is superseded but unmarked
 
-The draft is superseded by `docs/superpowers/specs/2026-08-02-radlkarte-2026-design.md`,
-which says so in its own header,
-but the draft does not say it and nothing points from one to the other.
-Delete it, or add a one-line "superseded by" note.
+The draft is superseded by `docs/website.md` and `docs/architecture.md`, but does not say so itself.
+Its content has been moved there, delete it.
 
 ## To check at cutover
 

@@ -1,5 +1,8 @@
 # Radlkarte
 
+> [!NOTE]
+> This branch (`dev`) holds the Radlkarte rewrite based on MapLibre.
+
 [Radlkarte](https://www.radlkarte.at) is a website for desktop,
 tablet & smartphone usage with the goal to provide useful hand-crafted (route) information
 for cyclists.
@@ -7,9 +10,6 @@ for cyclists.
 The routes form a closed network for everyday trips: safety first, speed second.
 See [How and What to Map](docs/mapping.md#how-and-what-to-map) for the target group
 and what Radlkarte is not.
-
-> [!NOTE]
-> A rewrite using MapLibre is currently in progress (as of late 2026)
 
 ![Radlkarte banner](css/radlkarte-banner.jpg)
 
@@ -22,12 +22,13 @@ and what Radlkarte is not.
   - Special properties of the routes
     - Oneway (arrow)
     - Steep (bristles)
-    - Unpaved (dotted lines)
-- Automatically switch to the bicycle routes of the currently viewed region
+    - Unpaved (dashed lines)
 - Highlight problems (e.g. dismounting required) and useful information along the route
 - Show POIs relevant for cycling (bike-sharing stations, bicycle shops,..)
 - GPS localization (especially useful for mobile devices)
 - Geocoding (address search)
+
+See [Website](docs/website.md) for more details.
 
 ## Route Data
 
@@ -37,7 +38,8 @@ for editing instructions.
 
 ## Development
 
-See [Development](docs/development.md) for the local setup, the available commands and deployment.
+See [Development](docs/development.md) for the local setup and the available commands,
+and [Architecture](docs/architecture.md) for the system design, data processes and deployment.
 
 ## License
 
