@@ -76,7 +76,7 @@ rkGlobal.configurations = {
   },
   'noe-suedost': {
     title: 'NÖ-Südost',
-    centerLatLng: L.latLng(47.76, 16.00),
+    centerLatLng: L.latLng(47.81, 16.26),
     nextbikeUrl: 'https://maps.nextbike.net/maps/nextbike.json?domains=la&bikes=false'
   },
   'rheintal': {
